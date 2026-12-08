@@ -1,1656 +1,709 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="h-full">
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriVision BMI 與每日熱量試算</title>
-    <!-- Tailwind CSS CDN -->
+    <title>NutriVision 營養手帳｜BMI、熱量與 AI 營養分析</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        /* Skill 3（frontend-design）：設計系統。主題「營養手帳」：米色紙張、墨綠字、番茄紅重點，襯線標題，避免一般 AI 模板的漸層配色 */
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        emerald: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                        },
-                        amber: {
-                            500: '#f59e0b',
-                        }
+                        paper: '#F6F1E6',
+                        card: '#FFFDF8',
+                        ink: { DEFAULT: '#1F3A2B', soft: '#4B5E52', faint: '#8A968D' },
+                        line: '#D9D0BE',
+                        tomato: { DEFAULT: '#C8462B', soft: '#F6DDD4' },
+                        leaf: { DEFAULT: '#2F6B45', soft: '#DCEBDD' },
+                        honey: { DEFAULT: '#B7791F', soft: '#F7E7C6' },
                     },
                     fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-                    }
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'system-ui', 'sans-serif'],
+                    },
                 }
             }
         }
     </script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js for nutrition breakdowns -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Canvas Confetti for celebrations -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
     <style>
-        @keyframes pulse-glow {
-            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.35); }
-            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.7); }
-        }
-        .animate-glow {
-            animation: pulse-glow 2.5s infinite;
-        }
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.15); opacity: 0.4; }
-            100% { transform: scale(0.95); opacity: 0.8; }
-        }
-        .animate-pulse-ring {
-            animation: pulse-ring 2s infinite ease-in-out;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.05);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(16, 185, 129, 0.4);
-            border-radius: 9999px;
-        }
+        body { background-color: #F6F1E6; }
+        [hidden] { display: none !important; }
+        .num { font-variant-numeric: tabular-nums; }
+        .sec-no { font-family: "Noto Serif TC", serif; color: #C8462B; font-weight: 900; letter-spacing: .05em; }
+        .ruled { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #EDE5D3 31px, #EDE5D3 32px); }
+        .chip input { position: absolute; opacity: 0; pointer-events: none; }
+        .chip span { display: inline-block; padding: .35rem .8rem; border: 1px solid #D9D0BE; border-radius: 999px; font-size: .85rem; cursor: pointer; background: #FFFDF8; transition: all .15s; }
+        .chip input:checked + span { background: #1F3A2B; color: #FFFDF8; border-color: #1F3A2B; }
+        .chip input:focus-visible + span { outline: 2px solid #C8462B; outline-offset: 2px; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: .6rem; padding: .6rem 1rem; font-weight: 700; font-size: .9rem; transition: background .15s; }
+        .btn-ink { background: #1F3A2B; color: #FFFDF8; }
+        .btn-ink:hover { background: #2B4F3B; }
+        .btn-ink:disabled { background: #A9B3AC; cursor: not-allowed; }
+        .btn-line { border: 1px solid #1F3A2B; color: #1F3A2B; background: transparent; }
+        .btn-line:hover { background: #EDE5D3; }
+        .field { width: 100%; border: 1px solid #D9D0BE; border-radius: .6rem; padding: .55rem .7rem; background: #FFFDF8; font-size: .9rem; }
+        .field:focus { outline: 2px solid #2F6B45; outline-offset: 0; border-color: #2F6B45; }
+        table.nutri th, table.nutri td { padding: .5rem .6rem; border-bottom: 1px solid #EDE5D3; text-align: right; }
+        table.nutri th:first-child, table.nutri td:first-child { text-align: left; }
+        table.nutri tfoot td { font-weight: 700; border-top: 2px solid #1F3A2B; border-bottom: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
+<body class="min-h-screen text-ink font-sans antialiased">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
-                    <i class="fa-solid fa-leaf text-xl"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight text-slate-900 flex items-center gap-2">
-                        NutriVision
-                    </h1>
-                    <p class="text-xs text-slate-500">BMI、體脂率與每日熱量試算</p>
-                </div>
+    <!-- 頁首 -->
+    <header class="border-b border-line bg-card/90 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-baseline gap-3">
+                <h1 class="font-serif font-black text-xl sm:text-2xl tracking-wide">NutriVision</h1>
+                <span class="hidden sm:inline text-sm text-ink-soft">營養手帳 · BMI、熱量與 AI 營養分析</span>
             </div>
-
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- User Body Profile Badge / Button -->
-                <button id="openProfileBtn" class="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition border border-emerald-200 shadow-sm">
-                    <i class="fa-solid fa-weight-scale text-sm"></i>
-                    <span id="navProfileSummary">BMI & 體脂設定</span>
-                </button>
-
-                <!-- Voice Chat Trigger -->
-                <button id="openVoiceChatBtn" style="display: none" class="relative flex items-center gap-2 px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 transition shadow-sm">
-                    <i class="fa-solid fa-comments text-sm"></i>
-                    <span class="hidden sm:inline">營養師語音問答</span>
-                    <span class="sm:hidden">語音問答</span>
-                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full animate-ping"></span>
+            <div class="flex items-center gap-2">
+                <a href="#prefs" class="btn btn-line text-xs sm:text-sm whitespace-nowrap"><span class="sm:hidden">偏好</span><span class="hidden sm:inline">我的飲食偏好</span></a>
+                <button id="openKeyBtn" type="button" class="btn btn-line text-xs sm:text-sm whitespace-nowrap">
+                    <span id="keyDot" class="inline-block w-2 h-2 rounded-full bg-tomato"></span>AI 設定
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Quick Status Banner for Caloric Budget & Body Composition -->
-    <section class="bg-gradient-to-r from-emerald-700 via-teal-800 to-emerald-900 text-white py-3 px-4 shadow-inner">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-            <div class="flex items-center gap-3">
-                <span class="bg-white/20 px-2.5 py-1 rounded-md flex items-center gap-1.5 font-medium">
-                    <i class="fa-solid fa-person text-emerald-300"></i>
-                    <span id="quickStatsBmi">BMI: 22.0 (正常)</span>
-                </span>
-                <span class="bg-white/20 px-2.5 py-1 rounded-md flex items-center gap-1.5 font-medium">
-                    <i class="fa-solid fa-fire text-amber-300"></i>
-                    <span id="quickStatsTdee">目標 TDEE: 1,850 kcal</span>
-                </span>
-                <span class="hidden md:inline-flex bg-white/20 px-2.5 py-1 rounded-md items-center gap-1.5 font-medium">
-                    <i class="fa-solid fa-droplet text-cyan-300"></i>
-                    <span id="quickStatsFat">體脂率: 19.5%</span>
-                </span>
-            </div>
-            <div class="text-xs text-emerald-200 flex items-center gap-2">
-                <span>根據您的身型動態調節每日熱量目標</span>
-                <button id="recalcBarBtn" class="underline hover:text-white transition">重新試算</button>
-            </div>
+    <!-- 個人狀態列 -->
+    <section class="border-b border-line bg-ink text-card">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <span>BMI <strong id="barBmi" class="num font-serif text-lg">--</strong> <span id="barBmiClass" class="text-card/70"></span></span>
+            <span>每日熱量目標 <strong id="barTdee" class="num font-serif text-lg">--</strong> kcal</span>
+            <span>體脂率 <strong id="barFat" class="num font-serif text-lg">--</strong>%</span>
+            <span class="text-card/80">偏好：<span id="barPrefs">尚未設定</span></span>
         </div>
     </section>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8">
-        <div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 sm:p-8">
-            <h2 class="text-xl font-bold text-slate-900">身體數值試算</h2>
-            <p class="mt-2 text-sm text-slate-600">輸入身高、體重與活動量，查看 BMI、估算體脂率和每日熱量需求。</p>
-            <button id="startFreeCalculationBtn" type="button" class="mt-5 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">開始試算</button>
-        </div>
-        <div class="mt-6 grid gap-5 lg:grid-cols-2">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6">
-                <h2 class="text-xl font-bold text-slate-900">照片辨識</h2>
-                <p class="mt-2 text-sm text-slate-600">選擇一張餐點照片。首次會下載約 60 MB 的模型，照片在你的瀏覽器處理。</p>
-                <label for="mealPhoto" class="mt-4 block text-sm font-semibold">選擇照片</label>
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+        <!-- 01 身體數值 -->
+        <section class="bg-card border border-line rounded-2xl p-6 sm:p-8 grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+                <p class="sec-no text-sm">01</p>
+                <h2 class="font-serif font-black text-2xl mt-1">身體數值試算</h2>
+                <p class="mt-2 text-ink-soft text-sm leading-relaxed">輸入身高、體重與活動量，計算 BMI、估算體脂率和每日熱量需求（TDEE）。這些數字會自動帶進下面的 AI 營養分析。</p>
+            </div>
+            <button id="openProfileBtn" type="button" class="btn btn-ink">開始試算</button>
+        </section>
+
+        <!-- 02 飲食偏好（Skill 1：nutritional-specialist） -->
+        <section id="prefs" class="bg-card border border-line rounded-2xl p-6 sm:p-8">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <p class="sec-no text-sm">02</p>
+                    <h2 class="font-serif font-black text-2xl mt-1">我的飲食偏好</h2>
+                </div>
+                <span class="text-xs text-ink-faint">參考 Skill：nutritional-specialist</span>
+            </div>
+            <p class="mt-2 text-ink-soft text-sm leading-relaxed">先告訴我們你的目標、過敏和飲食限制。之後的 AI 分析與餐點估算，都會依這些資料給你個人化提醒。資料只存在你自己的瀏覽器。</p>
+
+            <form id="prefsForm" class="mt-6 space-y-5">
+                <fieldset>
+                    <legend class="font-bold text-sm mb-2">1. 主要目標</legend>
+                    <div class="flex flex-wrap gap-2" id="goalChips">
+                        <label class="chip"><input type="radio" name="goal" value="減脂"><span>減脂</span></label>
+                        <label class="chip"><input type="radio" name="goal" value="增肌"><span>增肌</span></label>
+                        <label class="chip"><input type="radio" name="goal" value="維持體重" checked><span>維持體重</span></label>
+                        <label class="chip"><input type="radio" name="goal" value="提升精神與體力"><span>提升精神與體力</span></label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend class="font-bold text-sm mb-2">2. 食物過敏（必須避開）</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="chip"><input type="checkbox" name="allergy" value="海鮮"><span>海鮮</span></label>
+                        <label class="chip"><input type="checkbox" name="allergy" value="花生堅果"><span>花生堅果</span></label>
+                        <label class="chip"><input type="checkbox" name="allergy" value="蛋"><span>蛋</span></label>
+                        <label class="chip"><input type="checkbox" name="allergy" value="奶"><span>奶</span></label>
+                        <label class="chip"><input type="checkbox" name="allergy" value="麩質"><span>麩質（小麥）</span></label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend class="font-bold text-sm mb-2">3. 飲食限制</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="chip"><input type="radio" name="diet" value="無" checked><span>無</span></label>
+                        <label class="chip"><input type="radio" name="diet" value="蛋奶素"><span>蛋奶素</span></label>
+                        <label class="chip"><input type="radio" name="diet" value="全素"><span>全素</span></label>
+                        <label class="chip"><input type="radio" name="diet" value="低碳飲食"><span>低碳飲食</span></label>
+                    </div>
+                </fieldset>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="block text-sm font-bold">4. 不喜歡的食物
+                        <input id="prefDislikes" class="field mt-1 font-normal" placeholder="例如：苦瓜、香菜">
+                    </label>
+                    <label class="block text-sm font-bold">5. 喜歡的食物或料理
+                        <input id="prefLikes" class="field mt-1 font-normal" placeholder="例如：日式料理、雞肉">
+                    </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" class="btn btn-ink">儲存偏好</button>
+                    <p id="prefsSummary" class="text-sm text-leaf"></p>
+                </div>
+            </form>
+        </section>
+
+        <!-- 03 AI 一餐營養分析（Skill 2：nutrition-analyzer） -->
+        <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <p class="sec-no text-sm">03</p>
+                    <h2 class="font-serif font-black text-2xl mt-1">AI 一餐營養分析</h2>
+                </div>
+                <span class="text-xs text-ink-faint">參考 Skill：nutrition-analyzer</span>
+            </div>
+            <p class="mt-2 text-ink-soft text-sm leading-relaxed">用文字、語音或照片告訴 AI 你這餐吃了什麼。AI 會把每樣食物拆開，列出熱量、蛋白質、碳水和脂肪，再依你的身體數值和飲食偏好給評價與建議。</p>
+
+            <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                <div class="space-y-4">
+                    <label class="block text-sm font-bold">這餐吃了什麼？
+                        <textarea id="mealText" rows="4" class="field mt-1 font-normal ruled leading-8" placeholder="例如：一碗白飯、滷雞腿一隻、炒高麗菜一份、無糖綠茶"></textarea>
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="micBtn" type="button" class="btn btn-line">🎤 <span id="micText">語音輸入</span></button>
+                        <label class="btn btn-line cursor-pointer">📷 加入照片
+                            <input id="aiPhoto" type="file" accept="image/*" class="sr-only">
+                        </label>
+                        <button id="clearAiPhoto" type="button" class="btn btn-line" hidden>移除照片</button>
+                    </div>
+                    <img id="aiPhotoPreview" alt="要分析的餐點照片" class="max-h-56 rounded-lg border border-line object-contain" hidden>
+                    <div class="flex flex-wrap gap-2 text-sm">
+                        <span class="text-ink-faint">試試看：</span>
+                        <button type="button" class="sample underline text-leaf" data-text="一碗白飯、滷雞腿一隻、炒高麗菜一份、無糖綠茶">雞腿便當</button>
+                        <button type="button" class="sample underline text-leaf" data-text="鮪魚蛋餅一份、大杯冰奶茶">早餐店</button>
+                        <button type="button" class="sample underline text-leaf" data-text="牛肉麵一碗、燙青菜一份、滷蛋一顆">牛肉麵</button>
+                    </div>
+                    <button id="analyzeBtn" type="button" class="btn btn-ink w-full py-3">開始 AI 營養分析</button>
+                    <p id="analyzeStatus" role="status" class="text-sm text-ink-soft"></p>
+                </div>
+
+                <!-- 分析結果 -->
+                <div id="resultBox" class="border border-dashed border-line rounded-xl p-5 min-h-[18rem] flex flex-col">
+                    <div id="resultEmpty" class="m-auto text-center text-ink-faint text-sm">
+                        <p class="font-serif text-lg text-ink-soft">分析結果會出現在這裡</p>
+                        <p class="mt-1">包含每樣食物的營養表、合計、評價與建議</p>
+                    </div>
+                    <div id="resultContent" hidden>
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 id="resDish" class="font-serif font-black text-xl"></h3>
+                            <span id="resPct" class="num text-sm font-bold"></span>
+                        </div>
+                        <div class="mt-2 h-2 rounded-full bg-line/60 overflow-hidden"><div id="resBar" class="h-full bg-leaf" style="width:0%"></div></div>
+                        <div class="mt-4 overflow-x-auto">
+                            <table class="nutri w-full text-sm num">
+                                <thead class="text-ink-soft text-xs">
+                                    <tr><th>食物</th><th>熱量</th><th>蛋白質</th><th>碳水</th><th>脂肪</th></tr>
+                                </thead>
+                                <tbody id="resRows"></tbody>
+                                <tfoot><tr id="resTotal"></tr></tfoot>
+                            </table>
+                        </div>
+                        <div class="mt-4 space-y-2 text-sm leading-relaxed">
+                            <p><strong>評價：</strong><span id="resEval"></span></p>
+                            <p><strong>建議：</strong><span id="resAdvice"></span></p>
+                        </div>
+                        <ul id="resWarnings" class="mt-3 space-y-1 text-sm"></ul>
+                        <div class="mt-4 flex flex-wrap items-center gap-2">
+                            <button id="speakBtn" type="button" class="btn btn-line">🔊 朗讀建議</button>
+                            <span class="text-xs text-ink-faint">數值為 AI 估算，僅供參考，非醫學建議。</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 04 / 05 照片辨識與手動估算（原有功能） -->
+        <div class="grid gap-8 lg:grid-cols-2">
+            <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
+                <p class="sec-no text-sm">04</p>
+                <h2 class="font-serif font-black text-2xl mt-1">照片辨識（離線模型）</h2>
+                <p class="mt-2 text-sm text-ink-soft">不需要 AI 金鑰。首次會下載約 60 MB 的模型，照片只在你的瀏覽器處理。</p>
+                <label for="mealPhoto" class="mt-4 block text-sm font-bold">選擇照片</label>
                 <input id="mealPhoto" type="file" accept="image/*" class="mt-2 block w-full text-sm">
                 <img id="mealPhotoPreview" alt="你選擇的餐點照片" class="mt-4 max-h-64 w-full rounded-lg object-contain" hidden>
-                <p id="mealPhotoStatus" role="status" class="mt-4 text-sm text-slate-700"></p>
+                <p id="mealPhotoStatus" role="status" class="mt-4 text-sm"></p>
                 <ul id="mealCandidates" class="mt-2 space-y-2"></ul>
-                <p class="mt-3 text-xs text-slate-500">候選來自 Food-101 的 101 種餐點。便當與其他混合餐點可手動選擇品項。</p>
+                <p class="mt-3 text-xs text-ink-faint">候選來自 Food-101 的 101 種餐點。混合餐點建議改用上方的 AI 營養分析。</p>
             </section>
-            <section class="rounded-2xl border border-slate-200 bg-white p-6">
-                <h2 class="text-xl font-bold text-slate-900">手動估算熱量</h2>
+            <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
+                <p class="sec-no text-sm">05</p>
+                <h2 class="font-serif font-black text-2xl mt-1">手動估算熱量</h2>
                 <form id="mealEstimateForm" class="mt-4 space-y-4">
-                    <label class="block text-sm font-semibold">餐點
-                        <select id="mealFood" class="mt-1 block w-full rounded-lg border border-slate-300 p-2">
-                            <option value="">自訂餐點</option>
-                        </select>
+                    <label class="block text-sm font-bold">餐點
+                        <select id="mealFood" class="field mt-1 font-normal"><option value="">自訂餐點</option></select>
                     </label>
-                    <label class="block text-sm font-semibold">每 100 公克的熱量（大卡）
-                        <input id="mealKcalPer100" type="number" min="0" max="1000" step="any" required class="mt-1 block w-full rounded-lg border border-slate-300 p-2">
+                    <label class="block text-sm font-bold">每 100 公克的熱量（大卡）
+                        <input id="mealKcalPer100" type="number" min="0" max="1000" step="any" required class="field mt-1 font-normal">
                     </label>
-                    <label class="block text-sm font-semibold">份量（公克）
-                        <input id="mealGrams" type="number" min="1" max="10000" step="any" required value="100" class="mt-1 block w-full rounded-lg border border-slate-300 p-2">
+                    <label class="block text-sm font-bold">份量（公克）
+                        <input id="mealGrams" type="number" min="1" max="10000" step="any" required value="100" class="field mt-1 font-normal">
                     </label>
-                    <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">估算熱量</button>
-                    <output id="mealEstimate" class="block text-lg font-bold text-emerald-800" aria-live="polite"></output>
-                    <p class="text-xs text-slate-500">預設數值為粗估，可依包裝上的營養標示調整。照片無法量出份量。</p>
+                    <button type="submit" class="btn btn-ink">估算熱量</button>
+                    <output id="mealEstimate" class="block font-serif text-xl font-black text-leaf num" aria-live="polite"></output>
+                    <ul id="foodPrefWarnings" class="space-y-1 text-sm"></ul>
+                    <p class="text-xs text-ink-faint">預設數值為粗估，可依包裝上的營養標示調整。</p>
                 </form>
             </section>
         </div>
     </main>
-    <div hidden>
-        
-        <!-- Left Panel: Photo Capture & Preset Selection -->
-        <div class="lg:col-span-5 flex flex-col gap-5">
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-camera text-emerald-600"></i> 拍照 / 上傳餐點
-                    </h2>
-                    <span class="text-xs text-slate-500 font-medium">支援即時鏡頭與圖檔</span>
-                </div>
 
-                <!-- Camera / Image Display Viewport -->
-                <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-200 flex items-center justify-center group">
-                    <!-- Image Preview -->
-                    <img id="foodPreview" class="w-full h-full object-cover hidden" alt="餐點預覽" />
+    <footer class="border-t border-line mt-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-xs text-ink-soft space-y-1">
+            <p class="font-bold text-ink">本作品引用的 Skills</p>
+            <p>1. nutritional-specialist — <a class="underline" href="https://github.com/ailabs-393/ai-labs-claude-skills" target="_blank" rel="noopener">ailabs-393/ai-labs-claude-skills</a>（個人化飲食偏好）</p>
+            <p>2. nutrition-analyzer — <a class="underline" href="https://github.com/malue-ai/dazee-small" target="_blank" rel="noopener">malue-ai/dazee-small</a>（逐項營養分析表）</p>
+            <p>3. frontend-design — <a class="underline" href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a>（介面設計）</p>
+            <p class="pt-2">本工具僅供健康管理參考，不能取代醫師或營養師的專業建議。</p>
+        </div>
+    </footer>
 
-                    <!-- Live Video Feed -->
-                    <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
-
-                    <!-- Placeholder / Empty State -->
-                    <div id="emptyPlaceholder" class="text-center p-6 flex flex-col items-center justify-center text-slate-400">
-                        <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-3 text-slate-400 text-2xl group-hover:scale-110 transition duration-300">
-                            <i class="fa-solid fa-bowl-food"></i>
-                        </div>
-                        <p class="text-sm font-semibold text-slate-300">拍攝您的餐點或上傳照片</p>
-                        <p class="text-xs text-slate-500 mt-1">AI 將精確辨識菜色、熱量與三大營養素</p>
-                    </div>
-
-                    <!-- Scanning Overlay Line -->
-                    <div id="scannerLine" class="hidden absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_15px_#10b981] animate-bounce"></div>
-                </div>
-
-                <!-- Capture & File Upload Controls -->
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="toggleCameraBtn" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm transition shadow-sm">
-                        <i class="fa-solid fa-video text-emerald-600"></i>
-                        <span id="cameraBtnText">開啟相機</span>
-                    </button>
-                    <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm transition shadow-sm cursor-pointer">
-                        <i class="fa-solid fa-cloud-arrow-up text-teal-600"></i>
-                        <span>選擇照片</span>
-                        <input type="file" id="imageInput" accept="image/*" class="hidden">
+    <!-- 身體數值視窗 -->
+    <div id="profileModal" class="fixed inset-0 z-50 bg-ink/60 hidden items-center justify-center p-4">
+        <div class="bg-card rounded-2xl max-w-lg w-full p-6 border border-line max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+            <div class="flex items-start justify-between">
+                <h3 id="profileTitle" class="font-serif font-black text-xl">身體數值試算</h3>
+                <button type="button" class="closeModal text-ink-soft text-2xl leading-none" aria-label="關閉">×</button>
+            </div>
+            <form id="profileForm" class="mt-4 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="text-sm font-bold">生理性別
+                        <select id="userGender" class="field mt-1 font-normal"><option value="male">男性</option><option value="female">女性</option></select>
+                    </label>
+                    <label class="text-sm font-bold">年齡（歲）
+                        <input type="number" id="userAge" min="10" max="100" class="field mt-1 font-normal" required>
+                    </label>
+                    <label class="text-sm font-bold">身高（cm）
+                        <input type="number" id="userHeight" min="100" max="230" step="0.5" class="field mt-1 font-normal" required>
+                    </label>
+                    <label class="text-sm font-bold">體重（kg）
+                        <input type="number" id="userWeight" min="30" max="200" step="0.1" class="field mt-1 font-normal" required>
+                    </label>
+                    <label class="text-sm font-bold">腰圍（cm，可選填）
+                        <input type="number" id="userWaist" min="40" max="160" step="0.5" class="field mt-1 font-normal" placeholder="例如：78">
+                    </label>
+                    <label class="text-sm font-bold">日常活動量
+                        <select id="userActivity" class="field mt-1 font-normal">
+                            <option value="1.2">久坐（幾乎不運動）</option>
+                            <option value="1.375">輕度（每週運動 1–3 天）</option>
+                            <option value="1.55">中度（每週運動 3–5 天）</option>
+                            <option value="1.725">高度（每週運動 6–7 天）</option>
+                        </select>
                     </label>
                 </div>
-
-                <button id="captureTriggerBtn" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-md shadow-emerald-600/30 flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-camera-retro"></i> 立即快門截圖
-                </button>
-
-                <!-- Meal Presets -->
-                <div>
-                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">或點選常見外食快速試算：</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button class="preset-btn px-2 py-2 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-[11px] font-medium text-slate-700 text-center transition flex flex-col items-center gap-1" data-preset="bento">
-                            <span class="text-base">🍱</span>
-                            <span>烤雞胸便當</span>
-                        </button>
-                        <button class="preset-btn px-2 py-2 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-[11px] font-medium text-slate-700 text-center transition flex flex-col items-center gap-1" data-preset="salad">
-                            <span class="text-base">🥗</span>
-                            <span>生鮭魚溫沙拉</span>
-                        </button>
-                        <button class="preset-btn px-2 py-2 rounded-lg bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-[11px] font-medium text-slate-700 text-center transition flex flex-col items-center gap-1" data-preset="burger">
-                            <span class="text-base">🍔</span>
-                            <span>起司牛肉漢堡</span>
-                        </button>
-                    </div>
+                <div class="grid grid-cols-3 gap-2 text-center bg-paper rounded-xl p-3 border border-line">
+                    <div><p class="text-xs text-ink-soft">BMI</p><p id="mBmi" class="font-serif font-black text-xl num">--</p><p id="mBmiClass" class="text-xs"></p></div>
+                    <div><p class="text-xs text-ink-soft">估算體脂率</p><p id="mFat" class="font-serif font-black text-xl num">--</p><p class="text-xs">%</p></div>
+                    <div><p class="text-xs text-ink-soft">每日 TDEE</p><p id="mTdee" class="font-serif font-black text-xl num">--</p><p class="text-xs">kcal</p></div>
                 </div>
-
-                <!-- Analysis CTA -->
-                <button id="analyzeBtn" disabled class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>開始 AI 智慧營養診斷</span>
-                </button>
-            </div>
-
-            <!-- Voice Advice Audio Player Card -->
-            <div id="voiceSection" class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 shadow-sm flex flex-col gap-3">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm shadow-md">
-                            <i class="fa-solid fa-volume-high"></i>
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-xs sm:text-sm text-slate-800">營養師語音評語</h3>
-                            <p class="text-[11px] text-emerald-700">Gemini 自然音調語音導師</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button id="replayVoiceBtn" disabled class="p-2 text-xs rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition disabled:opacity-40">
-                            <i class="fa-solid fa-rotate-right"></i> 重聽
-                        </button>
-                        <button id="muteVoiceBtn" class="p-2 text-xs rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 transition">
-                            <i class="fa-solid fa-volume-xmark" id="muteIcon"></i>
-                        </button>
-                    </div>
-                </div>
-                <div id="speechTextDisplay" class="text-xs text-slate-600 bg-white/80 p-3 rounded-xl border border-emerald-100 italic">
-                    「請先拍照或挑選餐點，我將為您評估熱量並提供專屬語音建議。」
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Panel: Visual Dashboard & Interactive Canvas -->
-        <div class="lg:col-span-7 flex flex-col gap-5">
-            <!-- Loading indicator -->
-            <div id="analysisLoader" class="hidden bg-white rounded-2xl p-8 border border-slate-200 shadow-sm text-center flex flex-col items-center justify-center">
-                <div class="relative w-16 h-16 mb-4">
-                    <div class="absolute inset-0 rounded-full border-4 border-emerald-200"></div>
-                    <div class="absolute inset-0 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin"></div>
-                    <div class="absolute inset-0 flex items-center justify-center text-emerald-600">
-                        <i class="fa-solid fa-brain text-xl"></i>
-                    </div>
-                </div>
-                <h3 class="text-base font-bold text-slate-800">AI 正在深度解析餐點組成...</h3>
-                <p class="text-xs text-slate-500 mt-1 max-w-sm">正在辨識食材、份量並對比您的個人身體指標 (TDEE: <span class="calc-tdee-val">1850</span> kcal)</p>
-            </div>
-
-            <!-- Analysis Dashboard -->
-            <div id="dashboardContainer" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col gap-6">
-                <!-- Header with Dish Title and Badge -->
-                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div>
-                        <span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md uppercase">餐點辨識診斷結果</span>
-                        <h2 id="mealTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">尚未分析</h2>
-                        <p id="mealSummary" class="text-xs text-slate-500 mt-1">請上傳餐點照片以獲得精準熱量與個人化建議</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="text-right">
-                            <span class="text-[11px] text-slate-400 font-semibold uppercase block">健康評等</span>
-                            <span id="gradeTag" class="text-lg font-black text-emerald-600">--</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Canvas Visualizer Gauge & Highlights -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                    <!-- Custom Canvas Score Dial -->
-                    <div class="md:col-span-5 flex flex-col items-center justify-center p-3 bg-slate-50/80 rounded-2xl border border-slate-100">
-                        <div class="relative w-44 h-44 flex items-center justify-center">
-                            <canvas id="scoreCanvas" width="180" height="180" class="w-full h-full"></canvas>
-                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                                <span id="canvasScoreNum" class="text-3xl font-black text-slate-800">--</span>
-                                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">健康總分</span>
-                            </div>
-                        </div>
-                        <p class="text-[11px] text-slate-500 mt-2 text-center" id="scoreVerdict">根據三大營養素平衡、烹調及加工度評分</p>
-                    </div>
-
-                    <!-- Macro Breakdown Mini Stats -->
-                    <div class="md:col-span-7 flex flex-col gap-3">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <div class="bg-rose-50 border border-rose-100 p-2.5 rounded-xl text-center">
-                                <span class="text-[10px] font-bold text-rose-500 block">總熱量</span>
-                                <span id="statCalories" class="text-base font-extrabold text-rose-700">0</span>
-                                <span class="text-[10px] text-rose-400">kcal</span>
-                            </div>
-                            <div class="bg-blue-50 border border-blue-100 p-2.5 rounded-xl text-center">
-                                <span class="text-[10px] font-bold text-blue-500 block">蛋白質</span>
-                                <span id="statProtein" class="text-base font-extrabold text-blue-700">0</span>
-                                <span class="text-[10px] text-blue-400">g</span>
-                            </div>
-                            <div class="bg-amber-50 border border-amber-100 p-2.5 rounded-xl text-center">
-                                <span class="text-[10px] font-bold text-amber-500 block">碳水化合物</span>
-                                <span id="statCarbs" class="text-base font-extrabold text-amber-700">0</span>
-                                <span class="text-[10px] text-amber-400">g</span>
-                            </div>
-                            <div class="bg-purple-50 border border-purple-100 p-2.5 rounded-xl text-center">
-                                <span class="text-[10px] font-bold text-purple-500 block">脂肪</span>
-                                <span id="statFat" class="text-base font-extrabold text-purple-700">0</span>
-                                <span class="text-[10px] text-purple-400">g</span>
-                            </div>
-                        </div>
-
-                        <!-- Calorie Target Progress Bar comparing with User Profile -->
-                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col gap-1.5">
-                            <div class="flex justify-between items-center text-xs">
-                                <span class="font-bold text-slate-700">佔今日 TDEE 預算比 (<span class="calc-tdee-val">1850</span> kcal)</span>
-                                <span id="tdeePercentText" class="font-extrabold text-emerald-600">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-                                <div id="tdeeProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
-                            </div>
-                        </div>
-
-                        <!-- Dietary Advice Chips -->
-                        <div class="flex flex-wrap gap-1.5 text-[11px]" id="tagsContainer">
-                            <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">尚無標籤</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Chart.js Macro Pie & Micronutrient Insights -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100">
-                    <div class="flex flex-col">
-                        <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                            <i class="fa-solid fa-chart-pie text-emerald-500"></i> 三大營養素供能比例
-                        </h4>
-                        <div class="relative w-full h-44 flex items-center justify-center">
-                            <canvas id="macroChart"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-col justify-between">
-                        <div>
-                            <h4 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                <i class="fa-solid fa-list-check text-emerald-500"></i> 辨識食材細項與估算
-                            </h4>
-                            <div id="ingredientsList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1 text-xs">
-                                <div class="text-slate-400 text-center py-6">等待分析產出食材清單...</div>
-                            </div>
-                        </div>
-                        <div class="mt-3 p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl text-xs text-emerald-800 flex items-start gap-2">
-                            <i class="fa-solid fa-lightbulb text-emerald-600 mt-0.5"></i>
-                            <div id="dietCoachTip">營養師提醒：請維持規律飲水，並點擊右上角「語音問答」針對這餐發問！</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Profile & Body Metrics Modal (Height, Weight, Gender, Age, Waist, BMI, Body Fat %) -->
-    <div id="profileModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 relative max-h-[90vh] overflow-y-auto">
-            <button id="closeProfileModal" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-lg p-1">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-
-            <div class="flex items-center gap-3 mb-4">
-                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-calculator"></i>
-                </div>
-                <div>
-                    <h3 class="font-extrabold text-slate-900 text-lg">個人體位與代謝計算機</h3>
-                    <p class="text-xs text-slate-500">計算 BMI、體脂肪率與個人化 TDEE 每日熱量預算</p>
-                </div>
-            </div>
-
-            <!-- Form Inputs -->
-            <form id="profileForm" class="space-y-4">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">生理性別</label>
-                        <select id="userGender" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            <option value="male">男性</option>
-                            <option value="female">女性</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">年齡 (歲)</label>
-                        <input type="number" id="userAge" value="28" min="10" max="100" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">身高 (cm)</label>
-                        <input type="number" id="userHeight" value="172" min="100" max="230" step="0.5" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">體重 (kg)</label>
-                        <input type="number" id="userWeight" value="65" min="30" max="200" step="0.1" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none" required>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">腰圍 (cm，可選填)</label>
-                        <input type="number" id="userWaist" placeholder="例如: 78" min="40" max="160" step="0.5" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">日常活動量</label>
-                        <select id="userActivity" class="w-full text-xs rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            <option value="1.2">久坐辦公 (幾乎不運動)</option>
-                            <option value="1.375" selected>輕度活動 (每週運動 1-3 天)</option>
-                            <option value="1.55">中度活動 (每週運動 3-5 天)</option>
-                            <option value="1.725">高度活動 (每週高強度 6-7 天)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Instant Computation Results Preview -->
-                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                    <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center justify-between">
-                        <span>即時體態分析指標</span>
-                        <span id="bmiStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">正常體態</span>
-                    </h4>
-
-                    <div class="grid grid-cols-3 gap-2 text-center">
-                        <div class="bg-white p-2.5 rounded-lg border border-slate-100">
-                            <span class="text-[10px] text-slate-400 block font-medium">BMI 身體質量</span>
-                            <span id="calcBmiVal" class="text-base font-extrabold text-slate-800">22.0</span>
-                            <span class="text-[10px] text-slate-500 block">kg/m²</span>
-                        </div>
-                        <div class="bg-white p-2.5 rounded-lg border border-slate-100">
-                            <span class="text-[10px] text-slate-400 block font-medium">估算體脂肪率</span>
-                            <span id="calcFatVal" class="text-base font-extrabold text-cyan-600">19.5</span>
-                            <span class="text-[10px] text-slate-500 block">%</span>
-                        </div>
-                        <div class="bg-white p-2.5 rounded-lg border border-slate-100">
-                            <span class="text-[10px] text-slate-400 block font-medium">每日 TDEE</span>
-                            <span id="calcTdeeValModal" class="text-base font-extrabold text-amber-600">1,850</span>
-                            <span class="text-[10px] text-slate-500 block">kcal</span>
-                        </div>
-                    </div>
-
-                    <div class="text-[11px] text-slate-500 leading-relaxed bg-white/70 p-2 rounded-lg border border-slate-100" id="bodyMetricNotes">
-                        BMI 計算公式：體重(kg) / 身高²(m)。體脂率採用成人德倫伯格公式及腰圍校正模型估算。
-                    </div>
-                </div>
-
-                <div class="flex gap-2 pt-2">
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition">
-                        儲存體位數據並套用
-                    </button>
-                    <button type="button" id="cancelProfileBtn" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition">
-                        關閉
-                    </button>
+                <p class="text-xs text-ink-faint">BMI＝體重(kg)÷身高²(m)。體脂率以 Deurenberg 公式估算，TDEE 以 Harris-Benedict 公式 × 活動係數計算。</p>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-ink flex-1">儲存並套用</button>
+                    <button type="button" class="closeModal btn btn-line">關閉</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Voice Dialogue Chat Modal (Talk with AI Dietitian) -->
-    <div id="voiceChatModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-3xl max-w-xl w-full h-[85vh] max-h-[700px] shadow-2xl border border-slate-100 flex flex-col overflow-hidden">
-            
-            <!-- Chat Header -->
-            <div class="p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-3">
-                    <div class="relative">
-                        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg">
-                            <i class="fa-solid fa-user-doctor"></i>
-                        </div>
-                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></span>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-sm sm:text-base leading-tight">AI 專屬營養師語音門診</h3>
-                        <p class="text-[11px] text-emerald-100">支援即時語音問答與減脂飲食諮詢</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="clearChatBtn" title="清空對話" class="text-white/80 hover:text-white p-2 text-xs rounded-lg hover:bg-white/10 transition">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                    <button id="closeVoiceChatModal" class="text-white/80 hover:text-white p-2 text-base rounded-lg hover:bg-white/10 transition">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
+    <!-- AI 設定視窗 -->
+    <div id="keyModal" class="fixed inset-0 z-50 bg-ink/60 hidden items-center justify-center p-4">
+        <div class="bg-card rounded-2xl max-w-lg w-full p-6 border border-line" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+            <div class="flex items-start justify-between">
+                <h3 id="keyTitle" class="font-serif font-black text-xl">AI 設定（Gemini API 金鑰）</h3>
+                <button type="button" class="closeModal text-ink-soft text-2xl leading-none" aria-label="關閉">×</button>
             </div>
-
-            <!-- Messages Stream Area -->
-            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
-                <!-- Welcome Bot Message -->
-                <div class="flex items-start gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">
-                        <i class="fa-solid fa-apple-whole"></i>
-                    </div>
-                    <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 max-w-[85%] text-xs sm:text-sm text-slate-700 shadow-sm leading-relaxed">
-                        您好！我是您的專屬 AI 營養師。我已同步您的身體數值（<span class="calc-bmi-status font-bold text-emerald-600">正常體態</span>，每日目標 <span class="calc-tdee-val font-bold text-emerald-600">1,850</span> kcal）。您可以直接按住下方麥克風發問，例如：「今晚想吃火鍋要怎麼點？」或「這份熱量對我有負擔嗎？」
-                    </div>
+            <ol class="mt-3 text-sm text-ink-soft list-decimal pl-5 space-y-1">
+                <li>到 <a class="underline text-leaf" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入，按「Create API key」。</li>
+                <li>把金鑰貼到下面，按「儲存」。</li>
+            </ol>
+            <form id="keyForm" class="mt-4 space-y-3">
+                <label class="block text-sm font-bold">API 金鑰
+                    <input id="apiKeyInput" type="password" autocomplete="off" class="field mt-1 font-normal" placeholder="AIza…">
+                </label>
+                <label class="block text-sm font-bold">模型名稱（通常不用改）
+                    <input id="modelInput" class="field mt-1 font-normal" placeholder="gemini-2.5-flash">
+                </label>
+                <p class="text-xs text-tomato">金鑰只存在這台電腦的瀏覽器，不會上傳到 GitHub。請不要把金鑰寫進程式碼。</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-ink">儲存</button>
+                    <button id="clearKeyBtn" type="button" class="btn btn-line">清除金鑰</button>
+                    <button type="button" class="closeModal btn btn-line">關閉</button>
                 </div>
-            </div>
-
-            <!-- Speech Recording / Status Visualizer -->
-            <div id="recordingWaveBar" class="hidden px-4 py-2 bg-emerald-50 border-t border-emerald-100 flex items-center justify-between text-xs text-emerald-800">
-                <div class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                    <span class="font-semibold">正在聆聽您的問題...</span>
-                </div>
-                <span class="text-[11px] text-slate-500">再次點擊麥克風即可傳送</span>
-            </div>
-
-            <!-- TTS Speaking Visualizer -->
-            <div id="ttsSpeakingIndicator" class="hidden px-4 py-2 bg-teal-50 border-t border-teal-100 flex items-center justify-between text-xs text-teal-800">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-volume-high animate-bounce text-teal-600"></i>
-                    <span class="font-semibold">營養師正在用語音為您解答...</span>
-                </div>
-                <button id="stopTtsVoiceBtn" class="text-[10px] text-teal-700 font-bold underline">停止播放</button>
-            </div>
-
-            <!-- Chat Input Controls -->
-            <div class="p-3 bg-white border-t border-slate-200">
-                <form id="chatForm" class="flex items-center gap-2">
-                    <!-- Audio Mic Toggle Button -->
-                    <button type="button" id="micBtn" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition shrink-0 relative" title="點擊開始/結束語音錄音">
-                        <i class="fa-solid fa-microphone text-base" id="micIcon"></i>
-                        <span id="micPulseRing" class="hidden absolute inset-0 rounded-full border-2 border-emerald-500 animate-pulse-ring"></span>
-                    </button>
-
-                    <!-- Text input -->
-                    <input type="text" id="chatInput" placeholder="輸入飲食問題或點擊麥克風說話..." class="flex-1 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-full px-4 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
-
-                    <!-- Send button -->
-                    <button type="submit" id="sendChatBtn" class="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center transition shadow-md shrink-0">
-                        <i class="fa-solid fa-paper-plane text-xs"></i>
-                    </button>
-                </form>
-            </div>
+            </form>
         </div>
     </div>
 
-    <!-- Notification Toast Container -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span id="toastMsg">操作成功</span>
-    </div>
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink text-card text-sm px-4 py-2 rounded-lg pointer-events-none" style="opacity:0;transition:opacity .2s"></div>
 
     <script>
-        /* ==========================================================================
-           1. Application State & Storage
-           ========================================================================== */
-        const APP_STATE = {
-            userProfile: {
-                gender: 'male',
-                age: 28,
-                height: 172,
-                weight: 65,
-                waist: 78,
-                activity: 1.375,
-                bmi: 22.0,
-                bodyFat: 19.5,
-                bmr: 1580,
-                tdee: 1850,
-            },
-            currentImageBase64: null,
-            latestMealAnalysis: null,
-            lastAudioUrl: null,
-            isMuted: false,
-            currentAudioObj: null,
-            isRecording: false,
-            recognition: null,
-            macroChartInstance: null,
-            chatHistory: []
+        /* ========== 共用工具 ========== */
+        const $ = (id) => document.getElementById(id);
+        const store = {
+            get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+            set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+            remove(key) { try { localStorage.removeItem(key); } catch {} },
         };
-
-        // Load cached profile if exists
-        try {
-            const saved = localStorage.getItem('nutrivision_user_profile');
-            if (saved) {
-                APP_STATE.userProfile = Object.assign(APP_STATE.userProfile, JSON.parse(saved));
-            }
-        } catch (e) {
-            console.warn('LocalStorage error:', e);
+        function toast(msg) {
+            const t = $('toast');
+            t.textContent = msg;
+            t.style.opacity = '1';
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
         }
+        function openModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
+        function closeModal(el) { const m = el.closest('.fixed'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        document.querySelectorAll('.closeModal').forEach(b => b.addEventListener('click', () => closeModal(b)));
+        document.querySelectorAll('#profileModal, #keyModal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.firstElementChild); }));
 
-        /* ==========================================================================
-           2. BMI, Body Fat & TDEE Scientific Calculations
-           ========================================================================== */
-        function computeBodyMetrics(profile) {
-            const hM = profile.height / 100;
-            const bmi = parseFloat((profile.weight / (hM * hM)).toFixed(1));
-            
-            // Deurenberg formula for adult body fat percentage:
-            // Fat% = 1.20 × BMI + 0.23 × Age - 10.8 × Gender (male: 1, female: 0) - 5.4
-            const sexFactor = profile.gender === 'male' ? 1 : 0;
-            let fat = (1.20 * bmi) + (0.23 * profile.age) - (10.8 * sexFactor) - 5.4;
-            
-            // Optional waist refinement if provided
-            if (profile.waist && profile.waist > 40) {
-                // If male waist > 90cm or female waist > 80cm add slight central adiposity offset
-                const threshold = profile.gender === 'male' ? 90 : 80;
-                if (profile.waist > threshold) {
-                    fat += (profile.waist - threshold) * 0.15;
-                }
-            }
-            fat = Math.max(5, Math.min(60, parseFloat(fat.toFixed(1))));
+        /* ========== 01 身體數值（原有功能） ========== */
+        const profile = Object.assign({ gender: 'male', age: 28, height: 172, weight: 65, waist: 0, activity: 1.375 }, store.get('nutrivision_user_profile', {}));
 
-            // Harris-Benedict revised BMR
-            let bmr = 0;
-            if (profile.gender === 'male') {
-                bmr = 88.362 + (13.397 * profile.weight) + (4.799 * profile.height) - (5.677 * profile.age);
-            } else {
-                bmr = 447.593 + (9.247 * profile.weight) + (3.098 * profile.height) - (4.330 * profile.age);
-            }
-            const tdee = Math.round(bmr * profile.activity);
-
+        function computeBodyMetrics(p) {
+            const hM = p.height / 100;
+            const bmi = +(p.weight / (hM * hM)).toFixed(1);
+            let fat = 1.2 * bmi + 0.23 * p.age - 10.8 * (p.gender === 'male' ? 1 : 0) - 5.4;
+            const threshold = p.gender === 'male' ? 90 : 80;
+            if (p.waist > threshold) fat += (p.waist - threshold) * 0.15;
+            fat = Math.max(5, Math.min(60, +fat.toFixed(1)));
+            const bmr = p.gender === 'male'
+                ? 88.362 + 13.397 * p.weight + 4.799 * p.height - 5.677 * p.age
+                : 447.593 + 9.247 * p.weight + 3.098 * p.height - 4.330 * p.age;
+            return { bmi, fat, tdee: Math.round(bmr * p.activity) };
+        }
+        function bmiClass(bmi) {
+            if (bmi < 18.5) return '體重過輕';
+            if (bmi < 24) return '正常範圍';
+            if (bmi < 27) return '過重';
+            return '肥胖';
+        }
+        function readProfileForm() {
             return {
-                bmi,
-                fat,
-                bmr: Math.round(bmr),
-                tdee
+                gender: $('userGender').value,
+                age: parseFloat($('userAge').value) || 25,
+                height: parseFloat($('userHeight').value) || 170,
+                weight: parseFloat($('userWeight').value) || 65,
+                waist: parseFloat($('userWaist').value) || 0,
+                activity: parseFloat($('userActivity').value) || 1.2,
             };
         }
-
-        function getBmiClassification(bmi) {
-            if (bmi < 18.5) return { text: '體重過輕', color: 'text-amber-600', bg: 'bg-amber-100' };
-            if (bmi < 24.0) return { text: '正常體態', color: 'text-emerald-700', bg: 'bg-emerald-100' };
-            if (bmi < 27.0) return { text: '過重警戒', color: 'text-orange-600', bg: 'bg-orange-100' };
-            return { text: '肥胖警訊', color: 'text-rose-600', bg: 'bg-rose-100' };
+        function previewProfile() {
+            const m = computeBodyMetrics(readProfileForm());
+            $('mBmi').textContent = m.bmi;
+            $('mBmiClass').textContent = bmiClass(m.bmi);
+            $('mFat').textContent = m.fat;
+            $('mTdee').textContent = m.tdee.toLocaleString();
         }
-
-        function syncProfileUI() {
-            const metrics = computeBodyMetrics(APP_STATE.userProfile);
-            APP_STATE.userProfile.bmi = metrics.bmi;
-            APP_STATE.userProfile.bodyFat = metrics.fat;
-            APP_STATE.userProfile.bmr = metrics.bmr;
-            APP_STATE.userProfile.tdee = metrics.tdee;
-
-            const classification = getBmiClassification(metrics.bmi);
-
-            // Update Header & Banner
-            const navSummary = document.getElementById('navProfileSummary');
-            if (navSummary) navSummary.textContent = `BMI ${metrics.bmi} · ${metrics.fat}% 體脂`;
-
-            const quickBmi = document.getElementById('quickStatsBmi');
-            if (quickBmi) quickBmi.textContent = `BMI: ${metrics.bmi} (${classification.text})`;
-
-            const quickTdee = document.getElementById('quickStatsTdee');
-            if (quickTdee) quickTdee.textContent = `目標 TDEE: ${metrics.tdee.toLocaleString()} kcal`;
-
-            const quickFat = document.getElementById('quickStatsFat');
-            if (quickFat) quickFat.textContent = `體脂率: ${metrics.fat}%`;
-
-            // Update Modal preview fields
-            const calcBmiVal = document.getElementById('calcBmiVal');
-            if (calcBmiVal) calcBmiVal.textContent = metrics.bmi;
-
-            const calcFatVal = document.getElementById('calcFatVal');
-            if (calcFatVal) calcFatVal.textContent = metrics.fat;
-
-            const calcTdeeValModal = document.getElementById('calcTdeeValModal');
-            if (calcTdeeValModal) calcTdeeValModal.textContent = metrics.tdee.toLocaleString();
-
-            const bmiStatusBadge = document.getElementById('bmiStatusBadge');
-            if (bmiStatusBadge) {
-                bmiStatusBadge.textContent = classification.text;
-                bmiStatusBadge.className = `text-[10px] px-2 py-0.5 rounded-full font-semibold ${classification.bg} ${classification.color}`;
-            }
-
-            // Sync all general class-based references
-            document.querySelectorAll('.calc-tdee-val').forEach(el => el.textContent = metrics.tdee.toLocaleString());
-            document.querySelectorAll('.calc-bmi-status').forEach(el => el.textContent = `${classification.text} (BMI ${metrics.bmi})`);
-
-            // Recalculate progress if current analysis exists
-            if (APP_STATE.latestMealAnalysis) {
-                updateProgressWithTdee(APP_STATE.latestMealAnalysis.calories);
-            }
+        function syncBar() {
+            const m = computeBodyMetrics(profile);
+            Object.assign(profile, m);
+            $('barBmi').textContent = m.bmi;
+            $('barBmiClass').textContent = `（${bmiClass(m.bmi)}）`;
+            $('barTdee').textContent = m.tdee.toLocaleString();
+            $('barFat').textContent = m.fat;
         }
+        $('openProfileBtn').addEventListener('click', () => {
+            $('userGender').value = profile.gender;
+            $('userAge').value = profile.age;
+            $('userHeight').value = profile.height;
+            $('userWeight').value = profile.weight;
+            $('userWaist').value = profile.waist || '';
+            $('userActivity').value = String(profile.activity);
+            previewProfile();
+            openModal('profileModal');
+        });
+        $('profileForm').addEventListener('input', previewProfile);
+        $('profileForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            Object.assign(profile, readProfileForm());
+            store.set('nutrivision_user_profile', { gender: profile.gender, age: profile.age, height: profile.height, weight: profile.weight, waist: profile.waist, activity: profile.activity });
+            syncBar();
+            closeModal(e.target);
+            toast('身體數值已更新');
+        });
+        syncBar();
 
-        function updateProgressWithTdee(mealCalories) {
-            const tdee = APP_STATE.userProfile.tdee || 1850;
-            const pct = Math.min(100, Math.round((mealCalories / tdee) * 100));
-            const bar = document.getElementById('tdeeProgressBar');
-            const text = document.getElementById('tdeePercentText');
-            if (bar) {
-                bar.style.width = `${pct}%`;
-                if (pct > 65) {
-                    bar.className = 'bg-rose-500 h-full rounded-full transition-all duration-700';
-                } else if (pct > 40) {
-                    bar.className = 'bg-amber-500 h-full rounded-full transition-all duration-700';
-                } else {
-                    bar.className = 'bg-emerald-500 h-full rounded-full transition-all duration-700';
-                }
-            }
-            if (text) {
-                text.textContent = `${pct}% (${mealCalories} / ${tdee} kcal)`;
-            }
+        /* ========== 02 飲食偏好（Skill 1：nutritional-specialist 的做法） ==========
+           原 Skill 的流程：第一次使用先收集「目標、過敏、飲食限制、不喜歡、喜歡」並永久保存，
+           之後所有飲食建議都先讀取這份偏好再回答，過敏食物一律避開。
+           本作品改用瀏覽器 localStorage 保存，並套用在 AI 分析（03）與手動估算（05）。 */
+        const PREFS_KEY = 'nutrivision_food_prefs';
+        let prefs = store.get(PREFS_KEY, null);
+
+        function prefsText(p) {
+            if (!p) return '尚未設定';
+            const parts = [`目標：${p.goal}`];
+            if (p.allergies.length) parts.push(`過敏：${p.allergies.join('、')}`);
+            if (p.diet !== '無') parts.push(`限制：${p.diet}`);
+            return parts.join('｜');
         }
-
-        /* ==========================================================================
-           3. PCM-16 to WAV Container Converter (for Gemini TTS)
-           ========================================================================== */
-        function base64ToArrayBuffer(base64) {
-            const binaryString = window.atob(base64);
-            const len = binaryString.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-            return bytes.buffer;
+        function fillPrefsForm(p) {
+            if (!p) return;
+            document.querySelectorAll('input[name="goal"]').forEach(i => i.checked = i.value === p.goal);
+            document.querySelectorAll('input[name="allergy"]').forEach(i => i.checked = p.allergies.includes(i.value));
+            document.querySelectorAll('input[name="diet"]').forEach(i => i.checked = i.value === p.diet);
+            $('prefDislikes').value = p.dislikes || '';
+            $('prefLikes').value = p.likes || '';
         }
-
-        function pcmToWav(pcm16Data, sampleRate = 24000, numChannels = 1) {
-            const dataLength = pcm16Data.length * 2;
-            const buffer = new ArrayBuffer(44 + dataLength);
-            const view = new DataView(buffer);
-
-            // RIFF chunk descriptor
-            writeString(view, 0, 'RIFF');
-            view.setUint32(4, 36 + dataLength, true);
-            writeString(view, 8, 'WAVE');
-
-            // fmt sub-chunk
-            writeString(view, 12, 'fmt ');
-            view.setUint32(16, 16, true); // 16 for PCM
-            view.setUint16(20, 1, true);  // Audio format 1 = PCM
-            view.setUint16(22, numChannels, true);
-            view.setUint32(24, sampleRate, true);
-            view.setUint32(28, sampleRate * numChannels * 2, true); // Byte rate
-            view.setUint16(32, numChannels * 2, true); // Block align
-            view.setUint16(34, 16, true); // Bits per sample
-
-            // data sub-chunk
-            writeString(view, 36, 'data');
-            view.setUint32(40, dataLength, true);
-
-            // Write raw PCM16 samples
-            let offset = 44;
-            for (let i = 0; i < pcm16Data.length; i++, offset += 2) {
-                view.setInt16(offset, pcm16Data[i], true);
-            }
-
-            return new Blob([buffer], { type: 'audio/wav' });
+        function syncPrefs() {
+            $('barPrefs').textContent = prefsText(prefs);
+            $('prefsSummary').textContent = prefs ? `已儲存：${prefsText(prefs)}` : '';
         }
-
-        function writeString(view, offset, string) {
-            for (let i = 0; i < string.length; i++) {
-                view.setUint8(offset + i, string.charCodeAt(i));
-            }
-        }
-
-        async function playGeminiSpeech(text, onStarted = null, onEnded = null) {
-            if (APP_STATE.isMuted) return;
-
-            // Stop previous audio
-            if (APP_STATE.currentAudioObj) {
-                APP_STATE.currentAudioObj.pause();
-                APP_STATE.currentAudioObj = null;
-            }
-
-            const apiUrl = '/api/gemini/gemini-2.5-flash-preview-tts';
-            const payload = {
-                contents: [{
-                    parts: [{ text: `以親切溫和、專業專業的營養師口吻朗讀：${text}` }]
-                }],
-                generationConfig: {
-                    responseModalities: ["AUDIO"],
-                    speechConfig: {
-                        voiceConfig: {
-                            prebuiltVoiceConfig: { voiceName: "Aoede" } // Clear, friendly voice
-                        }
-                    }
-                },
-                model: "gemini-2.5-flash-preview-tts"
+        $('prefsForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            prefs = {
+                goal: document.querySelector('input[name="goal"]:checked')?.value || '維持體重',
+                allergies: [...document.querySelectorAll('input[name="allergy"]:checked')].map(i => i.value),
+                diet: document.querySelector('input[name="diet"]:checked')?.value || '無',
+                dislikes: $('prefDislikes').value.trim(),
+                likes: $('prefLikes').value.trim(),
             };
+            store.set(PREFS_KEY, prefs);
+            syncPrefs();
+            window.dispatchEvent(new Event('prefs-changed'));
+            toast('飲食偏好已儲存，之後的建議會依此個人化');
+        });
+        fillPrefsForm(prefs);
+        syncPrefs();
 
-            try {
-                const response = await fetch(apiUrl, {
+        // 依偏好檢查一項食物（tags：海鮮、花生堅果、蛋、奶、麩質、肉、高碳水、油炸）
+        function checkFoodAgainstPrefs(foodName, tags, kcal) {
+            const out = [];
+            if (!prefs) return out;
+            for (const a of prefs.allergies) if (tags.includes(a)) out.push({ level: 'danger', text: `⚠️ ${foodName}可能含有「${a}」，你設定了過敏，請避開。` });
+            if ((prefs.diet === '蛋奶素' || prefs.diet === '全素') && (tags.includes('肉') || tags.includes('海鮮'))) out.push({ level: 'danger', text: `⚠️ ${foodName}含肉類或海鮮，不符合你的「${prefs.diet}」。` });
+            if (prefs.diet === '全素' && (tags.includes('蛋') || tags.includes('奶'))) out.push({ level: 'danger', text: `⚠️ ${foodName}含蛋或奶，不符合「全素」。` });
+            if (prefs.diet === '低碳飲食' && tags.includes('高碳水')) out.push({ level: 'warn', text: `💡 ${foodName}碳水較高，低碳飲食可以減少份量。` });
+            if (prefs.dislikes && prefs.dislikes.split(/[、,，\s]+/).some(d => d && foodName.includes(d))) out.push({ level: 'warn', text: `💡 ${foodName}是你不喜歡的食物，可以換成其他選擇。` });
+            if (prefs.goal === '減脂' && kcal && profile.tdee && kcal > profile.tdee * 0.35) out.push({ level: 'warn', text: `💡 這份約佔你每日熱量的 ${Math.round(kcal / profile.tdee * 100)}%，減脂期間可以吃少一點。` });
+            if (prefs.goal === '減脂' && tags.includes('油炸')) out.push({ level: 'warn', text: `💡 ${foodName}是油炸食物，減脂期間建議少吃。` });
+            return out;
+        }
+        function renderWarnings(listEl, items) {
+            listEl.replaceChildren(...items.map(w => {
+                const li = document.createElement('li');
+                li.className = w.level === 'danger' ? 'text-tomato font-bold' : 'text-honey';
+                li.textContent = w.text;
+                return li;
+            }));
+        }
+        window.NV = { checkFoodAgainstPrefs, renderWarnings };
+
+        /* ========== AI 設定（Gemini） ========== */
+        const KEY_STORE = 'nutrivision_gemini_key';
+        const MODEL_STORE = 'nutrivision_gemini_model';
+        function getKey() { return store.get(KEY_STORE, ''); }
+        function syncKeyDot() {
+            $('keyDot').className = `inline-block w-2 h-2 rounded-full ${getKey() ? 'bg-leaf' : 'bg-tomato'}`;
+        }
+        $('openKeyBtn').addEventListener('click', () => {
+            $('apiKeyInput').value = getKey();
+            $('modelInput').value = store.get(MODEL_STORE, '');
+            openModal('keyModal');
+        });
+        $('keyForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            store.set(KEY_STORE, $('apiKeyInput').value.trim());
+            store.set(MODEL_STORE, $('modelInput').value.trim());
+            syncKeyDot();
+            closeModal(e.target);
+            toast('AI 設定已儲存');
+        });
+        $('clearKeyBtn').addEventListener('click', () => {
+            store.remove(KEY_STORE);
+            $('apiKeyInput').value = '';
+            syncKeyDot();
+            toast('已清除金鑰');
+        });
+        syncKeyDot();
+
+        async function callGemini(parts) {
+            const key = getKey();
+            if (!key) throw new Error('NO_KEY');
+            const models = [...new Set([store.get(MODEL_STORE, ''), 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean))];
+            let lastError = '';
+            for (const model of models) {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+                    body: JSON.stringify({
+                        contents: [{ role: 'user', parts }],
+                        generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
+                    }),
                 });
-                const result = await response.json();
-                const part = result?.candidates?.[0]?.content?.parts?.[0];
-                const audioData = part?.inlineData?.data;
-                const mimeType = part?.inlineData?.mimeType;
-
-                if (audioData && mimeType && mimeType.startsWith("audio/")) {
-                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
-                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
-                    const pcmData = base64ToArrayBuffer(audioData);
-                    const pcm16 = new Int16Array(pcmData);
-                    const wavBlob = pcmToWav(pcm16, sampleRate);
-                    const audioUrl = URL.createObjectURL(wavBlob);
-                    APP_STATE.lastAudioUrl = audioUrl;
-
-                    const audio = new Audio(audioUrl);
-                    APP_STATE.currentAudioObj = audio;
-
-                    audio.onplay = () => { if (onStarted) onStarted(); };
-                    audio.onended = () => { if (onEnded) onEnded(); };
-                    audio.onerror = () => { if (onEnded) onEnded(); };
-                    await audio.play();
-                } else {
-                    if (onEnded) onEnded();
-                }
-            } catch (err) {
-                console.error("TTS fetch error:", err);
-                if (onEnded) onEnded();
+                if (res.status === 404) { lastError = `找不到模型 ${model}`; continue; }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data?.error?.message || `AI 服務回應錯誤（${res.status}）`);
+                const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+                return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
             }
+            throw new Error(lastError || 'AI 服務無法使用');
         }
 
-        /* ==========================================================================
-           4. Visual Canvas Gauge & Chart.js Rendering
-           ========================================================================== */
-        function drawScoreGauge(score = 85) {
-            const canvas = document.getElementById('scoreCanvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const w = canvas.width;
-            const h = canvas.height;
-            const centerX = w / 2;
-            const centerY = h / 2;
-            const radius = 68;
-
-            ctx.clearRect(0, 0, w, h);
-
-            // Background arc
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, radius, 0.75 * Math.PI, 2.25 * Math.PI, false);
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 14;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-
-            // Dynamic Gradient Arc
-            const startAngle = 0.75 * Math.PI;
-            const totalSweep = 1.5 * Math.PI;
-            const endAngle = startAngle + (totalSweep * (Math.min(100, Math.max(0, score)) / 100));
-
-            const gradient = ctx.createLinearGradient(0, h, w, 0);
-            if (score >= 80) {
-                gradient.addColorStop(0, '#10b981');
-                gradient.addColorStop(1, '#059669');
-            } else if (score >= 60) {
-                gradient.addColorStop(0, '#f59e0b');
-                gradient.addColorStop(1, '#d97706');
-            } else {
-                gradient.addColorStop(0, '#ef4444');
-                gradient.addColorStop(1, '#b91c1c');
-            }
-
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, radius, startAngle, endAngle, false);
-            ctx.strokeStyle = gradient;
-            ctx.lineWidth = 14;
-            ctx.lineCap = 'round';
-            ctx.stroke();
-
-            // Update Center Number
-            const numEl = document.getElementById('canvasScoreNum');
-            if (numEl) numEl.textContent = score;
-        }
-
-        function renderMacroChart(protein = 20, carbs = 50, fat = 30) {
-            const ctx = document.getElementById('macroChart');
-            if (!ctx) return;
-
-            if (APP_STATE.macroChartInstance) {
-                APP_STATE.macroChartInstance.destroy();
-            }
-
-            APP_STATE.macroChartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['蛋白質', '碳水化合物', '脂肪'],
-                    datasets: [{
-                        data: [protein, carbs, fat],
-                        backgroundColor: ['#3b82f6', '#f59e0b', '#a855f7'],
-                        borderWidth: 2,
-                        borderColor: '#ffffff',
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '70%',
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                boxWidth: 10,
-                                font: { size: 11, family: 'Inter' },
-                                padding: 12
-                            }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return ` ${context.label}: ${context.raw}g`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        /* ==========================================================================
-           5. Gemini Multimodal Meal Recognition
-           ========================================================================== */
-        async function analyzeMealImage(base64Data) {
-            const loader = document.getElementById('analysisLoader');
-            const dashboard = document.getElementById('dashboardContainer');
-            const analyzeBtn = document.getElementById('analyzeBtn');
-
-            loader.classList.remove('hidden');
-            analyzeBtn.disabled = true;
-
-            const profile = APP_STATE.userProfile;
-            const prompt = `你是一位專業的註冊營養師。請詳細分析這張餐點照片中的菜餚。
-使用者個人體位指標：
-- 性別: ${profile.gender === 'male' ? '男性' : '女性'}
-- 身高: ${profile.height} cm, 體重: ${profile.weight} kg (BMI: ${profile.bmi}, 體脂: ${profile.bodyFat}%)
-- 每日維持熱量 TDEE: ${profile.tdee} kcal, 基礎代謝 BMR: ${profile.bmr} kcal
-
-請嚴格以繁體中文與 JSON 格式回傳，不得加入 Markdown 引號外的其餘文字。
-JSON 結構範例：
-{
-  "dishName": "烤雞胸藜麥花椰菜便當",
-  "healthScore": 88,
-  "grade": "A",
-  "calories": 520,
-  "protein": 42,
-  "carbs": 55,
-  "fat": 14,
-  "dietaryFiber": 8,
-  "sodium": 650,
-  "summary": "高蛋白質與優質複合碳水，蔬菜比例理想，極度適合當前健身減脂目標。",
-  "tags": ["低GI優質碳水", "高蛋白增肌", "少油少鹽"],
-  "ingredients": [
-    {"name": "去皮烤雞胸肉", "amount": "150g", "cal": 220},
-    {"name": "藜麥糙米飯", "amount": "120g", "cal": 180},
-    {"name": "青花菜與彩椒", "amount": "150g", "cal": 60},
-    {"name": "特級冷壓初榨橄欖油", "amount": "6g", "cal": 60}
-  ],
-  "speechAdvice": "這餐蛋白質充足高達42克，且搭配了豐富的高纖蔬菜，對您的目標熱量來說非常標準，值得鼓勵！建議餐後多補充水分。"
-}`;
-
-            const payload = {
-                contents: [{
-                    role: "user",
-                    parts: [
-                        { text: prompt },
-                        {
-                            inlineData: {
-                                mimeType: "image/jpeg",
-                                data: base64Data
-                            }
-                        }
-                    ]
-                }],
-                generationConfig: {
-                    responseMimeType: "application/json"
-                }
-            };
-
-            const apiUrl = '/api/gemini/gemini-3-flash-preview';
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawJson) throw new Error("無效的辨識結果");
-
-                const parsed = JSON.parse(rawJson);
-                APP_STATE.latestMealAnalysis = parsed;
-
-                // Update UI Dashboard
-                renderAnalysisResult(parsed);
-                showToast("餐點分析完成！");
-
-                // Trigger voice evaluation
-                const speechBox = document.getElementById('speechTextDisplay');
-                if (speechBox) speechBox.textContent = `「${parsed.speechAdvice}」`;
-
-                playGeminiSpeech(parsed.speechAdvice);
-
-                // Add to chat history context for dietitian Q&A
-                APP_STATE.chatHistory.push({
-                    role: 'assistant',
-                    text: `已診斷餐點【${parsed.dishName}】：總熱量 ${parsed.calories} kcal (佔您 TDEE 的 ${Math.round((parsed.calories/profile.tdee)*100)}%)，蛋白質 ${parsed.protein}g，評分 ${parsed.healthScore}分。建議：${parsed.speechAdvice}`
-                });
-
-            } catch (err) {
-                console.error("Analysis Error:", err);
-                showToast("分析失敗，請確認圖片清晰並重試");
-            } finally {
-                loader.classList.add('hidden');
-                analyzeBtn.disabled = false;
-            }
-        }
-
-        function renderAnalysisResult(data) {
-            document.getElementById('mealTitle').textContent = data.dishName || '特製營養餐';
-            document.getElementById('mealSummary').textContent = data.summary || '';
-            document.getElementById('gradeTag').textContent = data.grade || 'A';
-
-            document.getElementById('statCalories').textContent = data.calories || 0;
-            document.getElementById('statProtein').textContent = data.protein || 0;
-            document.getElementById('statCarbs').textContent = data.carbs || 0;
-            document.getElementById('statFat').textContent = data.fat || 0;
-
-            // Gauge & Doughnut
-            drawScoreGauge(data.healthScore || 80);
-            renderMacroChart(data.protein || 25, data.carbs || 45, data.fat || 15);
-
-            // Progress bar
-            updateProgressWithTdee(data.calories || 0);
-
-            // Tags
-            const tagsBox = document.getElementById('tagsContainer');
-            if (tagsBox) {
-                tagsBox.innerHTML = (data.tags || ['均衡膳食']).map(t => 
-                    `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-medium">${t}</span>`
-                ).join('');
-            }
-
-            // Ingredients
-            const ingBox = document.getElementById('ingredientsList');
-            if (ingBox && data.ingredients) {
-                ingBox.innerHTML = data.ingredients.map(item => `
-                    <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">
-                        <span class="font-medium text-slate-700">${item.name}</span>
-                        <div class="text-slate-500 flex items-center gap-2">
-                            <span>${item.amount}</span>
-                            <span class="text-emerald-600 font-bold">${item.cal} kcal</span>
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            document.getElementById('replayVoiceBtn').disabled = false;
-        }
-
-        /* ==========================================================================
-           6. AI Dietitian Conversational Dialogue & Voice Q&A
-           ========================================================================== */
-        async function handleDietitianQuestion(userQuery) {
-            if (!userQuery.trim()) return;
-
-            const chatMessages = document.getElementById('chatMessages');
-            const chatInput = document.getElementById('chatInput');
-            const sendBtn = document.getElementById('sendChatBtn');
-            const ttsIndicator = document.getElementById('ttsSpeakingIndicator');
-
-            // Render User Bubble
-            appendChatMessage('user', userQuery);
-            chatInput.value = '';
-            chatInput.disabled = true;
-            sendBtn.disabled = true;
-
-            // Render Thinking Bot Bubble
-            const botBubbleId = 'bot_msg_' + Date.now();
-            appendChatMessage('bot', '營養師正在思考最佳飲食對策...', botBubbleId);
-
-            const profile = APP_STATE.userProfile;
-            const mealContext = APP_STATE.latestMealAnalysis 
-                ? `使用者剛記錄的餐點為：${APP_STATE.latestMealAnalysis.dishName}，熱量 ${APP_STATE.latestMealAnalysis.calories} kcal (蛋白質 ${APP_STATE.latestMealAnalysis.protein}g, 碳水 ${APP_STATE.latestMealAnalysis.carbs}g, 脂肪 ${APP_STATE.latestMealAnalysis.fat}g)。`
-                : '使用者尚未拍攝最新餐點。';
-
-            const systemPrompt = `你是一位專業、溫暖、有鼓勵性質的註冊營養師 (Dietitian)。
-使用者個人背景：
-- 性別: ${profile.gender === 'male' ? '男性' : '女性'}
-- 身高: ${profile.height} cm, 體重: ${profile.weight} kg
-- BMI: ${profile.bmi} (${getBmiClassification(profile.bmi).text}), 估算體脂率: ${profile.bodyFat}%
-- 基礎代謝率 BMR: ${profile.bmr} kcal, 每日維持熱量 TDEE: ${profile.tdee} kcal
-${mealContext}
-
-請以繁體中文回答使用者的飲食、熱量或減脂問題。
-回答規則：
-1. 口吻親切專業，段落簡潔，適合語音聆聽（避免長篇大論與生硬表格，字數約 80-140 字）。
-2. 結合其身高體重、BMI 或 TDEE 目標給予精確數值建議。
-3. 語意積極正向。`;
-
-            const apiUrl = '/api/gemini/gemini-3-flash-preview';
-
-            const payload = {
-                contents: [
-                    ...APP_STATE.chatHistory.map(m => ({
-                        role: m.role === 'assistant' ? 'model' : 'user',
-                        parts: [{ text: m.text }]
-                    })),
-                    {
-                        role: 'user',
-                        parts: [{ text: userQuery }]
-                    }
-                ],
-                systemInstruction: {
-                    parts: [{ text: systemPrompt }]
-                }
-            };
-
-            try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-                const botReply = result?.candidates?.[0]?.content?.parts?.[0]?.text || "抱歉，目前連線稍有延遲，請您再試一次！";
-
-                // Update Bot message bubble
-                const bubble = document.getElementById(botBubbleId);
-                if (bubble) bubble.textContent = botReply;
-
-                APP_STATE.chatHistory.push({ role: 'user', text: userQuery });
-                APP_STATE.chatHistory.push({ role: 'assistant', text: botReply });
-
-                // Speak via TTS
-                ttsIndicator.classList.remove('hidden');
-                await playGeminiSpeech(
-                    botReply,
-                    () => { ttsIndicator.classList.remove('hidden'); },
-                    () => { ttsIndicator.classList.add('hidden'); }
-                );
-
-            } catch (err) {
-                console.error("Dietitian Chat Error:", err);
-                const bubble = document.getElementById(botBubbleId);
-                if (bubble) bubble.textContent = "抱歉，營養師連線失敗，請檢查網路連線。";
-            } finally {
-                chatInput.disabled = false;
-                sendBtn.disabled = false;
-                chatInput.focus();
-            }
-        }
-
-        function appendChatMessage(sender, text, elementId = null) {
-            const container = document.getElementById('chatMessages');
-            if (!container) return;
-
-            const wrapper = document.createElement('div');
-            wrapper.className = sender === 'user' ? 'flex items-start justify-end gap-2.5' : 'flex items-start gap-2.5';
-
-            if (sender === 'user') {
-                wrapper.innerHTML = `
-                    <div class="bg-emerald-600 text-white rounded-2xl rounded-tr-sm p-3 max-w-[85%] text-xs sm:text-sm shadow-sm leading-relaxed">
-                        ${text}
-                    </div>
-                    <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs shrink-0 mt-0.5 font-bold">
-                        我
-                    </div>
-                `;
-            } else {
-                wrapper.innerHTML = `
-                    <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">
-                        <i class="fa-solid fa-user-doctor"></i>
-                    </div>
-                    <div id="${elementId || ''}" class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 max-w-[85%] text-xs sm:text-sm text-slate-700 shadow-sm leading-relaxed">
-                        ${text}
-                    </div>
-                `;
-            }
-
-            container.appendChild(wrapper);
-            container.scrollTop = container.scrollHeight;
-        }
-
-        /* Web Speech API initialization for live voice-to-text input */
-        function setupSpeechRecognition() {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRecognition) {
-                console.log("Browser does not support Web Speech API");
-                return null;
-            }
-
-            const reco = new SpeechRecognition();
-            reco.lang = 'zh-TW';
-            reco.continuous = false;
-            reco.interimResults = false;
-
-            reco.onstart = () => {
-                APP_STATE.isRecording = true;
-                document.getElementById('recordingWaveBar').classList.remove('hidden');
-                document.getElementById('micPulseRing').classList.remove('hidden');
-                document.getElementById('micIcon').className = 'fa-solid fa-square text-rose-500';
-            };
-
-            reco.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                const chatInput = document.getElementById('chatInput');
-                if (chatInput) {
-                    chatInput.value = transcript;
-                }
-                handleDietitianQuestion(transcript);
-            };
-
-            reco.onerror = (event) => {
-                console.warn('Speech recognition error:', event.error);
-                stopRecording();
-            };
-
-            reco.onend = () => {
-                stopRecording();
-            };
-
-            return reco;
-        }
-
-        function stopRecording() {
-            APP_STATE.isRecording = false;
-            const wave = document.getElementById('recordingWaveBar');
-            const ring = document.getElementById('micPulseRing');
-            const icon = document.getElementById('micIcon');
-            if (wave) wave.classList.add('hidden');
-            if (ring) ring.classList.add('hidden');
-            if (icon) icon.className = 'fa-solid fa-microphone text-slate-600';
-        }
-
-        /* ==========================================================================
-           7. Camera, Presets & Image File Handlers
-           ========================================================================== */
-        let streamTrack = null;
-
-        async function toggleCamera() {
-            const video = document.getElementById('cameraVideo');
-            const preview = document.getElementById('foodPreview');
-            const placeholder = document.getElementById('emptyPlaceholder');
-            const captureBtn = document.getElementById('captureTriggerBtn');
-            const btnText = document.getElementById('cameraBtnText');
-
-            if (streamTrack) {
-                // Turn off camera
-                streamTrack.getTracks().forEach(t => t.stop());
-                streamTrack = null;
-                video.classList.add('hidden');
-                captureBtn.classList.add('hidden');
-                btnText.textContent = '開啟相機';
-                if (!APP_STATE.currentImageBase64) {
-                    placeholder.classList.remove('hidden');
-                } else {
-                    preview.classList.remove('hidden');
-                }
-                return;
-            }
-
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } }
-                });
-                streamTrack = stream;
-                video.srcObject = stream;
-                video.classList.remove('hidden');
-                preview.classList.add('hidden');
-                placeholder.classList.add('hidden');
-                captureBtn.classList.remove('hidden');
-                btnText.textContent = '關閉相機';
-            } catch (err) {
-                console.error("Camera access failed:", err);
-                showToast("無法存取相機，請確認權限或改以上傳照片");
-            }
-        }
-
-        function captureFromVideo() {
-            const video = document.getElementById('cameraVideo');
-            const preview = document.getElementById('foodPreview');
-            const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth || 640;
-            canvas.height = video.videoHeight || 480;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            APP_STATE.currentImageBase64 = dataUrl.split(',')[1];
-
-            preview.src = dataUrl;
-            preview.classList.remove('hidden');
-            toggleCamera(); // shut off stream
-
-            document.getElementById('analyzeBtn').disabled = false;
-            showToast("拍照截圖成功！點擊「開始 AI 診斷」");
-        }
-
-        function handleImageFile(file) {
+        /* ========== 03 AI 一餐營養分析（Skill 2：nutrition-analyzer 的做法） ==========
+           原 Skill 的做法：把一餐拆成每樣食物，用表格列出熱量、蛋白質、碳水、脂肪與合計，
+           接著給「評價」與 1–2 句「建議」，數值為近似值並註明「僅供參考，非醫學建議」；
+           支援文字描述與照片（多模態）。本作品再加上 Skill 1 的個人偏好與身體數值。 */
+        let aiPhoto = null; // { mime, data }
+        let lastSpeech = '';
+
+        $('aiPhoto').addEventListener('change', async () => {
+            const file = $('aiPhoto').files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const dataUrl = e.target.result;
-                APP_STATE.currentImageBase64 = dataUrl.split(',')[1];
-                const preview = document.getElementById('foodPreview');
-                const placeholder = document.getElementById('emptyPlaceholder');
-                preview.src = dataUrl;
-                preview.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-                document.getElementById('analyzeBtn').disabled = false;
-                showToast("照片載入成功！");
-            };
-            reader.readAsDataURL(file);
+            aiPhoto = await shrinkImage(file);
+            $('aiPhotoPreview').src = `data:${aiPhoto.mime};base64,${aiPhoto.data}`;
+            $('aiPhotoPreview').hidden = false;
+            $('clearAiPhoto').hidden = false;
+        });
+        $('clearAiPhoto').addEventListener('click', () => {
+            aiPhoto = null;
+            $('aiPhoto').value = '';
+            $('aiPhotoPreview').hidden = true;
+            $('clearAiPhoto').hidden = true;
+        });
+        function shrinkImage(file, max = 1024) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, max / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * scale);
+                    c.height = Math.round(img.height * scale);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(img.src);
+                    resolve({ mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
+                };
+                img.onerror = reject;
+                img.src = URL.createObjectURL(file);
+            });
+        }
+        document.querySelectorAll('.sample').forEach(b => b.addEventListener('click', () => { $('mealText').value = b.dataset.text; }));
+
+        // 語音輸入（Web Speech API）
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognizer = null;
+        if (!SR) {
+            $('micBtn').hidden = true;
+        } else {
+            $('micBtn').addEventListener('click', () => {
+                if (recognizer) { recognizer.stop(); return; }
+                recognizer = new SR();
+                recognizer.lang = 'zh-TW';
+                recognizer.interimResults = false;
+                recognizer.onresult = (e) => {
+                    const said = [...e.results].map(r => r[0].transcript).join('');
+                    $('mealText').value = ($('mealText').value ? $('mealText').value + '、' : '') + said;
+                };
+                recognizer.onerror = () => toast('沒有聽清楚，請再試一次');
+                recognizer.onend = () => { recognizer = null; $('micText').textContent = '語音輸入'; };
+                recognizer.start();
+                $('micText').textContent = '聆聽中…再按一次結束';
+            });
         }
 
-        // High quality preset dish mock canvas images
-        function loadPreset(presetKey) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 600;
-            canvas.height = 450;
-            const ctx = canvas.getContext('2d');
+        function buildPrompt(mealText) {
+            const p = prefs || { goal: '維持體重', allergies: [], diet: '無', dislikes: '', likes: '' };
+            return `你是台灣的營養分析助理。請分析使用者這一餐的營養成分。
 
-            if (presetKey === 'bento') {
-                // Bento mock drawing
-                ctx.fillStyle = '#292524';
-                ctx.fillRect(0, 0, 600, 450);
-                ctx.fillStyle = '#f5f5f4';
-                ctx.roundRect(40, 40, 520, 370, 20);
-                ctx.fill();
+【使用者身體數值】BMI ${profile.bmi}（${bmiClass(profile.bmi)}），每日熱量目標 TDEE ${profile.tdee} kcal。
+【使用者飲食偏好】目標：${p.goal}；過敏：${p.allergies.join('、') || '無'}；飲食限制：${p.diet}；不喜歡：${p.dislikes || '無'}；喜歡：${p.likes || '無'}。
+【這餐內容】${mealText || '（請依照片判斷）'}${aiPhoto ? '\n另附一張餐點照片，請一併判斷食物與份量。' : ''}
 
-                ctx.fillStyle = '#d97706';
-                ctx.roundRect(70, 70, 200, 150, 12);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 22px sans-serif';
-                ctx.fillText('烤雞胸肉排 🍗', 90, 150);
-
-                ctx.fillStyle = '#15803d';
-                ctx.roundRect(290, 70, 230, 150, 12);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('水煮青花菜 🥦', 320, 150);
-
-                ctx.fillStyle = '#78350f';
-                ctx.roundRect(70, 240, 450, 140, 12);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('養生紫米藜麥飯 🍚', 180, 320);
-
-            } else if (presetKey === 'salad') {
-                ctx.fillStyle = '#064e3b';
-                ctx.fillRect(0, 0, 600, 450);
-                ctx.fillStyle = '#ecfdf5';
-                ctx.beginPath();
-                ctx.arc(300, 225, 180, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#f87171';
-                ctx.beginPath();
-                ctx.arc(260, 200, 55, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 20px sans-serif';
-                ctx.fillText('生鮭魚 🍣', 220, 205);
-
-                ctx.fillStyle = '#10b981';
-                ctx.beginPath();
-                ctx.arc(360, 240, 65, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('綜合生菜 🥬', 315, 245);
-
-                ctx.fillStyle = '#f59e0b';
-                ctx.beginPath();
-                ctx.arc(270, 290, 40, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText('酪梨 🥑', 235, 295);
-
-            } else {
-                ctx.fillStyle = '#451a03';
-                ctx.fillRect(0, 0, 600, 450);
-                ctx.fillStyle = '#fffbeb';
-                ctx.beginPath();
-                ctx.arc(300, 225, 175, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#d97706';
-                ctx.beginPath();
-                ctx.arc(300, 170, 90, 0, Math.PI, true);
-                ctx.fill();
-
-                ctx.fillStyle = '#7f1d1d';
-                ctx.fillRect(200, 180, 200, 40);
-                ctx.fillStyle = '#eab308';
-                ctx.fillRect(190, 220, 220, 20);
-
-                ctx.fillStyle = '#15803d';
-                ctx.fillRect(180, 240, 240, 20);
-
-                ctx.fillStyle = '#d97706';
-                ctx.beginPath();
-                ctx.arc(300, 270, 90, 0, Math.PI, false);
-                ctx.fill();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 22px sans-serif';
-                ctx.fillText('雙層起司牛肉漢堡 🍔', 190, 390);
-            }
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-            APP_STATE.currentImageBase64 = dataUrl.split(',')[1];
-            const preview = document.getElementById('foodPreview');
-            const placeholder = document.getElementById('emptyPlaceholder');
-            preview.src = dataUrl;
-            preview.classList.remove('hidden');
-            placeholder.classList.add('hidden');
-            document.getElementById('analyzeBtn').disabled = false;
-            showToast(`已載入預設料理範例！`);
+規則：
+1. 把這餐拆成每一樣食物，以台灣常見份量估算每樣的熱量(kcal)、蛋白質(g)、碳水(g)、脂肪(g)，數字取整數或一位小數。
+2. 給一句「評價」（熱量是否適中、蛋白質是否足夠、碳水或脂肪是否偏高），要參考使用者的 TDEE 與目標。
+3. 給 1–2 句具體「建議」，要符合使用者的目標、飲食限制和喜好。
+4. 若有食物可能含使用者過敏的成分、不符合飲食限制，或是他不喜歡的食物，寫進 warnings；沒有就給空陣列。
+5. speech 是給語音朗讀的口語版建議，60 字以內，語氣親切。
+6. 全部使用繁體中文。只輸出 JSON，格式如下：
+{"dishName":"這餐的簡短名稱","items":[{"name":"食物","portion":"份量","kcal":0,"protein":0,"carbs":0,"fat":0}],"total":{"kcal":0,"protein":0,"carbs":0,"fat":0},"evaluation":"","advice":"","warnings":[""],"speech":""}`;
         }
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            const toastMsg = document.getElementById('toastMsg');
-            if (!toast || !toastMsg) return;
-            toastMsg.textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3000);
+        $('analyzeBtn').addEventListener('click', async () => {
+            const mealText = $('mealText').value.trim();
+            if (!mealText && !aiPhoto) { toast('請先輸入這餐吃了什麼，或加入照片'); $('mealText').focus(); return; }
+            if (!getKey()) { toast('請先在「AI 設定」貼上 Gemini API 金鑰'); $('openKeyBtn').click(); return; }
+            const btn = $('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> AI 分析中…';
+            $('analyzeStatus').textContent = '';
+            try {
+                const parts = [{ text: buildPrompt(mealText) }];
+                if (aiPhoto) parts.push({ inline_data: { mime_type: aiPhoto.mime, data: aiPhoto.data } });
+                const r = await callGemini(parts);
+                renderResult(r);
+            } catch (err) {
+                $('analyzeStatus').textContent = err.message === 'NO_KEY' ? '請先設定 AI 金鑰。' : `分析失敗：${err.message}`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '開始 AI 營養分析';
+            }
+        });
+
+        function n(v) { const x = Number(v); return Number.isFinite(x) ? Math.round(x * 10) / 10 : 0; }
+        function cell(text, cls = '') { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; }
+
+        function renderResult(r) {
+            const items = Array.isArray(r.items) ? r.items : [];
+            const total = r.total || items.reduce((s, i) => ({ kcal: s.kcal + n(i.kcal), protein: s.protein + n(i.protein), carbs: s.carbs + n(i.carbs), fat: s.fat + n(i.fat) }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+            $('resDish').textContent = r.dishName || '這一餐';
+            $('resRows').replaceChildren(...items.map(i => {
+                const tr = document.createElement('tr');
+                const name = document.createElement('td');
+                name.textContent = i.name || '';
+                if (i.portion) { const s = document.createElement('span'); s.className = 'block text-xs text-ink-faint'; s.textContent = i.portion; name.append(s); }
+                tr.append(name, cell(`${n(i.kcal)} kcal`), cell(`${n(i.protein)} g`), cell(`${n(i.carbs)} g`), cell(`${n(i.fat)} g`));
+                return tr;
+            }));
+            $('resTotal').replaceChildren(cell('合計'), cell(`${n(total.kcal)} kcal`), cell(`${n(total.protein)} g`), cell(`${n(total.carbs)} g`), cell(`${n(total.fat)} g`));
+            const pct = profile.tdee ? Math.round(n(total.kcal) / profile.tdee * 100) : 0;
+            $('resPct').textContent = `約佔每日熱量 ${pct}%`;
+            $('resPct').className = `num text-sm font-bold ${pct > 45 ? 'text-tomato' : pct > 30 ? 'text-honey' : 'text-leaf'}`;
+            $('resBar').style.width = `${Math.min(100, pct)}%`;
+            $('resBar').className = `h-full ${pct > 45 ? 'bg-tomato' : pct > 30 ? 'bg-honey' : 'bg-leaf'}`;
+            $('resEval').textContent = r.evaluation || '';
+            $('resAdvice').textContent = r.advice || '';
+            const warnings = (Array.isArray(r.warnings) ? r.warnings : []).filter(Boolean).map(t => ({ level: 'danger', text: `⚠️ ${t}` }));
+            renderWarnings($('resWarnings'), warnings);
+            lastSpeech = r.speech || r.advice || '';
+            $('resultEmpty').hidden = true;
+            $('resultContent').hidden = false;
+            $('resultBox').classList.remove('border-dashed');
         }
 
-        /* ==========================================================================
-           8. Event Listeners & Lifecycle Setup
-           ========================================================================= */
-        window.addEventListener('DOMContentLoaded', () => {
-            syncProfileUI();
-
-            // Profile Modal triggers
-            const profileModal = document.getElementById('profileModal');
-            const openProfileBtn = document.getElementById('openProfileBtn');
-            const recalcBarBtn = document.getElementById('recalcBarBtn');
-            const closeProfileModal = document.getElementById('closeProfileModal');
-            const cancelProfileBtn = document.getElementById('cancelProfileBtn');
-            const profileForm = document.getElementById('profileForm');
-
-            const openProfile = () => {
-                // Populate inputs with current state
-                document.getElementById('userGender').value = APP_STATE.userProfile.gender;
-                document.getElementById('userAge').value = APP_STATE.userProfile.age;
-                document.getElementById('userHeight').value = APP_STATE.userProfile.height;
-                document.getElementById('userWeight').value = APP_STATE.userProfile.weight;
-                document.getElementById('userWaist').value = APP_STATE.userProfile.waist || '';
-                document.getElementById('userActivity').value = APP_STATE.userProfile.activity;
-                profileModal.classList.remove('hidden');
-            };
-
-            if (openProfileBtn) openProfileBtn.addEventListener('click', openProfile);
-            if (recalcBarBtn) recalcBarBtn.addEventListener('click', openProfile);
-            document.getElementById('startFreeCalculationBtn').addEventListener('click', openProfile);
-            if (closeProfileModal) closeProfileModal.addEventListener('click', () => profileModal.classList.add('hidden'));
-            if (cancelProfileBtn) cancelProfileBtn.addEventListener('click', () => profileModal.classList.add('hidden'));
-
-            // Live recalculate on form change
-            const formInputs = ['userGender', 'userAge', 'userHeight', 'userWeight', 'userWaist', 'userActivity'];
-            formInputs.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('input', () => {
-                        const tempProfile = {
-                            gender: document.getElementById('userGender').value,
-                            age: parseFloat(document.getElementById('userAge').value) || 25,
-                            height: parseFloat(document.getElementById('userHeight').value) || 170,
-                            weight: parseFloat(document.getElementById('userWeight').value) || 65,
-                            waist: parseFloat(document.getElementById('userWaist').value) || 0,
-                            activity: parseFloat(document.getElementById('userActivity').value) || 1.2
-                        };
-                        const m = computeBodyMetrics(tempProfile);
-                        document.getElementById('calcBmiVal').textContent = m.bmi;
-                        document.getElementById('calcFatVal').textContent = m.fat;
-                        document.getElementById('calcTdeeValModal').textContent = m.tdee.toLocaleString();
-                        const cls = getBmiClassification(m.bmi);
-                        const badge = document.getElementById('bmiStatusBadge');
-                        badge.textContent = cls.text;
-                        badge.className = `text-[10px] px-2 py-0.5 rounded-full font-semibold ${cls.bg} ${cls.color}`;
-                    });
-                }
-            });
-
-            if (profileForm) {
-                profileForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    APP_STATE.userProfile.gender = document.getElementById('userGender').value;
-                    APP_STATE.userProfile.age = parseFloat(document.getElementById('userAge').value);
-                    APP_STATE.userProfile.height = parseFloat(document.getElementById('userHeight').value);
-                    APP_STATE.userProfile.weight = parseFloat(document.getElementById('userWeight').value);
-                    APP_STATE.userProfile.waist = parseFloat(document.getElementById('userWaist').value) || 0;
-                    APP_STATE.userProfile.activity = parseFloat(document.getElementById('userActivity').value);
-
-                    try {
-                        localStorage.setItem('nutrivision_user_profile', JSON.stringify(APP_STATE.userProfile));
-                    } catch (err) {}
-
-                    syncProfileUI();
-                    profileModal.classList.add('hidden');
-                    showToast("身體數據已更新並同步至營養目標！");
-                });
-            }
-
-            // Voice Chat Modal triggers
-            const voiceChatModal = document.getElementById('voiceChatModal');
-            const openVoiceChatBtn = document.getElementById('openVoiceChatBtn');
-            const closeVoiceChatModal = document.getElementById('closeVoiceChatModal');
-            const chatForm = document.getElementById('chatForm');
-            const micBtn = document.getElementById('micBtn');
-            const clearChatBtn = document.getElementById('clearChatBtn');
-            const stopTtsVoiceBtn = document.getElementById('stopTtsVoiceBtn');
-
-            if (openVoiceChatBtn) {
-                openVoiceChatBtn.addEventListener('click', () => {
-                    voiceChatModal.classList.remove('hidden');
-                });
-            }
-            if (closeVoiceChatModal) {
-                closeVoiceChatModal.addEventListener('click', () => {
-                    voiceChatModal.classList.add('hidden');
-                    if (APP_STATE.currentAudioObj) APP_STATE.currentAudioObj.pause();
-                });
-            }
-            if (stopTtsVoiceBtn) {
-                stopTtsVoiceBtn.addEventListener('click', () => {
-                    if (APP_STATE.currentAudioObj) APP_STATE.currentAudioObj.pause();
-                    document.getElementById('ttsSpeakingIndicator').classList.add('hidden');
-                });
-            }
-            if (clearChatBtn) {
-                clearChatBtn.addEventListener('click', () => {
-                    document.getElementById('chatMessages').innerHTML = `
-                        <div class="flex items-start gap-2.5">
-                            <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0 mt-0.5">
-                                <i class="fa-solid fa-apple-whole"></i>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3 max-w-[85%] text-xs sm:text-sm text-slate-700 shadow-sm leading-relaxed">
-                                對話紀錄已清空。您可以隨時詢問任何飲食、食材替代或熱量計算問題！
-                            </div>
-                        </div>
-                    `;
-                    APP_STATE.chatHistory = [];
-                });
-            }
-
-            if (chatForm) {
-                chatForm.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    const query = document.getElementById('chatInput').value;
-                    handleDietitianQuestion(query);
-                });
-            }
-
-            if (micBtn) {
-                micBtn.addEventListener('click', () => {
-                    if (!APP_STATE.recognition) {
-                        showToast("此瀏覽器不支援即時語音錄製，請使用打字輸入");
-                        return;
-                    }
-                    if (APP_STATE.isRecording) {
-                        APP_STATE.recognition.stop();
-                    } else {
-                        try {
-                            APP_STATE.recognition.start();
-                        } catch (e) {
-                            console.warn("Recognition already active", e);
-                        }
-                    }
-                });
-            }
-
-            // Camera & file hooks
-            document.getElementById('toggleCameraBtn').addEventListener('click', toggleCamera);
-            document.getElementById('captureTriggerBtn').addEventListener('click', captureFromVideo);
-            document.getElementById('imageInput').addEventListener('change', (e) => handleImageFile(e.target.files[0]));
-
-            // Preset buttons
-            document.querySelectorAll('.preset-btn').forEach(btn => {
-                btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
-            });
-
-            // Start Analysis button
-            document.getElementById('analyzeBtn').addEventListener('click', () => {
-                if (APP_STATE.currentImageBase64) {
-                    analyzeMealImage(APP_STATE.currentImageBase64);
-                }
-            });
-
-            // Voice audio controls
-            document.getElementById('replayVoiceBtn').addEventListener('click', () => {
-                if (APP_STATE.lastAudioUrl && !APP_STATE.isMuted) {
-                    const audio = new Audio(APP_STATE.lastAudioUrl);
-                    APP_STATE.currentAudioObj = audio;
-                    audio.play();
-                } else if (APP_STATE.latestMealAnalysis?.speechAdvice) {
-                    playGeminiSpeech(APP_STATE.latestMealAnalysis.speechAdvice);
-                }
-            });
-
-            document.getElementById('muteVoiceBtn').addEventListener('click', () => {
-                APP_STATE.isMuted = !APP_STATE.isMuted;
-                const icon = document.getElementById('muteIcon');
-                if (APP_STATE.isMuted) {
-                    icon.className = 'fa-solid fa-volume-xmark text-rose-500';
-                    if (APP_STATE.currentAudioObj) APP_STATE.currentAudioObj.pause();
-                    showToast("語音導讀已靜音");
-                } else {
-                    icon.className = 'fa-solid fa-volume-high text-emerald-600';
-                    showToast("語音導讀已開啟");
-                }
-            });
+        // 朗讀建議（瀏覽器內建語音）
+        $('speakBtn').addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) { toast('這個瀏覽器不支援朗讀'); return; }
+            speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(lastSpeech);
+            u.lang = 'zh-TW';
+            u.rate = 0.95;
+            speechSynthesis.speak(u);
         });
     </script>
+
     <script type="module">
+        /* ========== 04 / 05 照片辨識與手動估算（原有功能，加上 Skill 1 的偏好提醒） ========== */
+        // [中文名稱, 每 100g 熱量, 標籤]
         const foods = new Map([
-            ['white_rice', ['白飯（熟）', 130]],
-            ['chicken_breast', ['雞胸肉（熟）', 165]],
-            ['broccoli', ['花椰菜（熟）', 35]],
-            ['boiled_egg', ['水煮蛋', 155]],
-            ['banana', ['香蕉', 89]],
-            ['pizza', ['披薩', 266]],
-            ['hamburger', ['漢堡', 250]],
-            ['french_fries', ['薯條', 312]],
-            ['fried_rice', ['炒飯', 175]],
-            ['ramen', ['拉麵', 100]],
-            ['sushi', ['壽司', 145]],
-            ['caesar_salad', ['凱薩沙拉', 180]],
-            ['spaghetti_bolognese', ['肉醬義大利麵', 150]],
+            ['white_rice', ['白飯（熟）', 130, ['高碳水']]],
+            ['chicken_breast', ['雞胸肉（熟）', 165, ['肉']]],
+            ['broccoli', ['花椰菜（熟）', 35, []]],
+            ['boiled_egg', ['水煮蛋', 155, ['蛋']]],
+            ['banana', ['香蕉', 89, ['高碳水']]],
+            ['pizza', ['披薩', 266, ['麩質', '奶', '肉', '高碳水']]],
+            ['hamburger', ['漢堡', 250, ['麩質', '肉', '高碳水']]],
+            ['french_fries', ['薯條', 312, ['油炸', '高碳水']]],
+            ['fried_rice', ['炒飯', 175, ['蛋', '高碳水']]],
+            ['ramen', ['拉麵', 100, ['麩質', '肉', '高碳水']]],
+            ['sushi', ['壽司', 145, ['海鮮', '高碳水']]],
+            ['caesar_salad', ['凱薩沙拉', 180, ['奶', '蛋', '麩質']]],
+            ['spaghetti_bolognese', ['肉醬義大利麵', 150, ['麩質', '肉', '高碳水']]],
         ]);
 
         const photo = document.getElementById('mealPhoto');
@@ -1662,21 +715,31 @@ ${mealContext}
         const grams = document.getElementById('mealGrams');
         const form = document.getElementById('mealEstimateForm');
         const estimate = document.getElementById('mealEstimate');
+        const warnList = document.getElementById('foodPrefWarnings');
         let photoUrl;
         let classifier;
 
         for (const [key, [name]] of foods) food.add(new Option(name, key));
 
+        function refreshWarnings(kcal) {
+            const item = foods.get(food.value);
+            if (!item) { warnList.replaceChildren(); return; }
+            window.NV.renderWarnings(warnList, window.NV.checkFoodAgainstPrefs(item[0], item[2], kcal));
+        }
+
         food.addEventListener('change', () => {
             energy.value = foods.get(food.value)?.[1] ?? '';
             estimate.value = '';
+            refreshWarnings();
         });
         form.addEventListener('input', () => { estimate.value = ''; });
         form.addEventListener('submit', (event) => {
             event.preventDefault();
             const calories = Math.round(energy.valueAsNumber * grams.valueAsNumber / 100);
             estimate.value = `約 ${calories.toLocaleString('zh-TW')} 大卡`;
+            refreshWarnings(calories);
         });
+        window.addEventListener('prefs-changed', () => refreshWarnings());
 
         function getClassifier() {
             classifier ??= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1')
@@ -1687,10 +750,7 @@ ${mealContext}
                         device: 'wasm', dtype: 'q4', revision: 'e5e50bf',
                     });
                 })
-                .catch((error) => {
-                    classifier = undefined;
-                    throw error;
-                });
+                .catch((error) => { classifier = undefined; throw error; });
             return classifier;
         }
 
@@ -1708,7 +768,6 @@ ${mealContext}
             photoUrl = url;
             preview.src = url;
             status.textContent = '正在讀取照片與載入辨識模型…';
-
             try {
                 await preview.decode();
                 if (photoUrl !== url) return;
@@ -1718,8 +777,7 @@ ${mealContext}
                 status.textContent = '正在辨識餐點…';
                 const predictions = await classify(url, { top_k: 3 });
                 if (photoUrl !== url) return;
-                status.textContent = '辨識候選，請確認照片中的餐點。';
-
+                status.textContent = '辨識候選，請確認照片中的餐點：';
                 for (const { label, score } of predictions) {
                     const key = label.toLowerCase().trim().replaceAll(' ', '_');
                     const item = foods.get(key);
@@ -1729,7 +787,7 @@ ${mealContext}
                     if (item) {
                         const button = document.createElement('button');
                         button.type = 'button';
-                        button.className = 'text-sm font-semibold text-emerald-800 underline';
+                        button.className = 'text-sm font-bold text-leaf underline';
                         button.textContent = `${caption}，帶入估算`;
                         button.addEventListener('click', () => {
                             food.value = key;
@@ -1738,7 +796,7 @@ ${mealContext}
                         });
                         li.append(button);
                     } else {
-                        li.className = 'text-sm text-slate-700';
+                        li.className = 'text-sm text-ink-soft';
                         li.textContent = caption;
                     }
                     candidates.append(li);
@@ -1746,7 +804,7 @@ ${mealContext}
             } catch (error) {
                 if (photoUrl !== url) return;
                 console.warn('Meal photo classification failed', error);
-                status.textContent = '這張照片目前無法辨識。請試另一張照片，或直接手動估算。';
+                status.textContent = '這張照片目前無法辨識。請試另一張照片，或改用 AI 營養分析。';
             }
         });
     </script>
