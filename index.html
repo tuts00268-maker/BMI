@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriVision 營養手帳｜BMI、熱量與 AI 營養分析</title>
+    <title>NutriVision 營養手帳｜BMI、熱量與營養分析</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         /* Skill 3（frontend-design）：設計系統。主題「營養手帳」：米色紙張、墨綠字、番茄紅重點，襯線標題，避免一般 AI 模板的漸層配色 */
@@ -62,13 +62,10 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <div class="flex items-baseline gap-3">
                 <h1 class="font-serif font-black text-xl sm:text-2xl tracking-wide">NutriVision</h1>
-                <span class="hidden sm:inline text-sm text-ink-soft">營養手帳 · BMI、熱量與 AI 營養分析</span>
+                <span class="hidden sm:inline text-sm text-ink-soft">營養手帳 · BMI、熱量與營養分析</span>
             </div>
             <div class="flex items-center gap-2">
                 <a href="#prefs" class="btn btn-line text-xs sm:text-sm whitespace-nowrap"><span class="sm:hidden">偏好</span><span class="hidden sm:inline">我的飲食偏好</span></a>
-                <button id="openKeyBtn" type="button" class="btn btn-line text-xs sm:text-sm whitespace-nowrap">
-                    <span id="keyDot" class="inline-block w-2 h-2 rounded-full bg-tomato"></span>AI 設定
-                </button>
             </div>
         </div>
     </header>
@@ -85,12 +82,38 @@
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
 
+        <!-- 本作品使用的 Skills -->
+        <section aria-labelledby="skillsTitle" class="border-2 border-ink rounded-2xl p-6 sm:p-8 bg-card">
+            <h2 id="skillsTitle" class="font-serif font-black text-2xl">本作品新增的 3 個 Skills</h2>
+            <p class="mt-1 text-sm text-ink-soft">從 GitHub 找到的開源 Skill，參考它們的做法融入這個 App。</p>
+            <div class="mt-5 grid gap-4 md:grid-cols-3">
+                <a href="#prefs" class="block rounded-xl border border-line p-4 hover:bg-paper transition">
+                    <p class="sec-no text-xs">SKILL 1</p>
+                    <p class="font-bold mt-1">nutritional-specialist</p>
+                    <p class="text-sm text-ink-soft mt-1">個人化營養師：記住你的目標、過敏與飲食限制，之後的建議都依此調整。</p>
+                    <p class="text-xs text-leaf mt-2 font-bold">→ 用在「02 我的飲食偏好」</p>
+                </a>
+                <a href="#analyze" class="block rounded-xl border border-line p-4 hover:bg-paper transition">
+                    <p class="sec-no text-xs">SKILL 2</p>
+                    <p class="font-bold mt-1">nutrition-analyzer</p>
+                    <p class="text-sm text-ink-soft mt-1">食物營養分析：把一餐拆成每樣食物，列出營養表、合計、評價與建議。</p>
+                    <p class="text-xs text-leaf mt-2 font-bold">→ 用在「03 一餐營養分析」</p>
+                </a>
+                <div class="rounded-xl border border-line p-4">
+                    <p class="sec-no text-xs">SKILL 3</p>
+                    <p class="font-bold mt-1">frontend-design</p>
+                    <p class="text-sm text-ink-soft mt-1">介面設計：避開一般 AI 模板的樣式，改成「營養手帳」風格（紙張色、墨綠、番茄紅、襯線標題）。</p>
+                    <p class="text-xs text-leaf mt-2 font-bold">→ 用在整個網頁的視覺設計</p>
+                </div>
+            </div>
+        </section>
+
         <!-- 01 身體數值 -->
         <section class="bg-card border border-line rounded-2xl p-6 sm:p-8 grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
                 <p class="sec-no text-sm">01</p>
                 <h2 class="font-serif font-black text-2xl mt-1">身體數值試算</h2>
-                <p class="mt-2 text-ink-soft text-sm leading-relaxed">輸入身高、體重與活動量，計算 BMI、估算體脂率和每日熱量需求（TDEE）。這些數字會自動帶進下面的 AI 營養分析。</p>
+                <p class="mt-2 text-ink-soft text-sm leading-relaxed">輸入身高、體重與活動量，計算 BMI、估算體脂率和每日熱量需求（TDEE）。這些數字會自動帶進下面的營養分析。</p>
             </div>
             <button id="openProfileBtn" type="button" class="btn btn-ink">開始試算</button>
         </section>
@@ -102,9 +125,9 @@
                     <p class="sec-no text-sm">02</p>
                     <h2 class="font-serif font-black text-2xl mt-1">我的飲食偏好</h2>
                 </div>
-                <span class="text-xs text-ink-faint">參考 Skill：nutritional-specialist</span>
+                <span class="text-xs font-bold bg-honey-soft text-ink px-3 py-1 rounded-full">Skill 1 · nutritional-specialist</span>
             </div>
-            <p class="mt-2 text-ink-soft text-sm leading-relaxed">先告訴我們你的目標、過敏和飲食限制。之後的 AI 分析與餐點估算，都會依這些資料給你個人化提醒。資料只存在你自己的瀏覽器。</p>
+            <p class="mt-2 text-ink-soft text-sm leading-relaxed">先告訴我們你的目標、過敏和飲食限制。之後的營養分析都會依這些資料給你個人化的評價、建議和提醒。資料只存在你自己的瀏覽器。</p>
 
             <form id="prefsForm" class="mt-6 space-y-5">
                 <fieldset>
@@ -150,16 +173,16 @@
             </form>
         </section>
 
-        <!-- 03 AI 一餐營養分析（Skill 2：nutrition-analyzer） -->
-        <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
+        <!-- 03 一餐營養分析（Skill 2：nutrition-analyzer） -->
+        <section id="analyze" class="bg-card border border-line rounded-2xl p-6 sm:p-8">
             <div class="flex flex-wrap items-end justify-between gap-2">
                 <div>
                     <p class="sec-no text-sm">03</p>
-                    <h2 class="font-serif font-black text-2xl mt-1">AI 一餐營養分析</h2>
+                    <h2 class="font-serif font-black text-2xl mt-1">一餐營養分析</h2>
                 </div>
-                <span class="text-xs text-ink-faint">參考 Skill：nutrition-analyzer</span>
+                <span class="text-xs font-bold bg-honey-soft text-ink px-3 py-1 rounded-full">Skill 2 · nutrition-analyzer</span>
             </div>
-            <p class="mt-2 text-ink-soft text-sm leading-relaxed">用文字、語音或照片告訴 AI 你這餐吃了什麼。AI 會把每樣食物拆開，列出熱量、蛋白質、碳水和脂肪，再依你的身體數值和飲食偏好給評價與建議。</p>
+            <p class="mt-2 text-ink-soft text-sm leading-relaxed">三種輸入方式：打字、用語音說，或拍照讓 AI 模型辨識菜色。系統會把每樣食物拆開，列出熱量、蛋白質、碳水和脂肪，再依你的身體數值和飲食偏好給評價與建議。內建 70 多種台灣常見食物，不需要任何金鑰。</p>
 
             <div class="mt-6 grid gap-6 lg:grid-cols-2">
                 <div class="space-y-4">
@@ -168,19 +191,22 @@
                     </label>
                     <div class="flex flex-wrap gap-2">
                         <button id="micBtn" type="button" class="btn btn-line">🎤 <span id="micText">語音輸入</span></button>
-                        <label class="btn btn-line cursor-pointer">📷 加入照片
-                            <input id="aiPhoto" type="file" accept="image/*" class="sr-only">
+                        <label class="btn btn-line cursor-pointer">📷 拍照／上傳照片辨識
+                            <input id="mealPhoto" type="file" accept="image/*" class="sr-only">
                         </label>
-                        <button id="clearAiPhoto" type="button" class="btn btn-line" hidden>移除照片</button>
                     </div>
-                    <img id="aiPhotoPreview" alt="要分析的餐點照片" class="max-h-56 rounded-lg border border-line object-contain" hidden>
+                    <div>
+                        <img id="mealPhotoPreview" alt="你選擇的餐點照片" class="max-h-56 rounded-lg border border-line object-contain" hidden>
+                        <p id="mealPhotoStatus" role="status" class="mt-2 text-sm text-ink-soft"></p>
+                        <ul id="mealCandidates" class="mt-1 space-y-1"></ul>
+                    </div>
                     <div class="flex flex-wrap gap-2 text-sm">
                         <span class="text-ink-faint">試試看：</span>
                         <button type="button" class="sample underline text-leaf" data-text="一碗白飯、滷雞腿一隻、炒高麗菜一份、無糖綠茶">雞腿便當</button>
                         <button type="button" class="sample underline text-leaf" data-text="鮪魚蛋餅一份、大杯冰奶茶">早餐店</button>
                         <button type="button" class="sample underline text-leaf" data-text="牛肉麵一碗、燙青菜一份、滷蛋一顆">牛肉麵</button>
                     </div>
-                    <button id="analyzeBtn" type="button" class="btn btn-ink w-full py-3">開始 AI 營養分析</button>
+                    <button id="analyzeBtn" type="button" class="btn btn-ink w-full py-3">開始營養分析</button>
                     <p id="analyzeStatus" role="status" class="text-sm text-ink-soft"></p>
                 </div>
 
@@ -212,53 +238,20 @@
                         <ul id="resWarnings" class="mt-3 space-y-1 text-sm"></ul>
                         <div class="mt-4 flex flex-wrap items-center gap-2">
                             <button id="speakBtn" type="button" class="btn btn-line">🔊 朗讀建議</button>
-                            <span class="text-xs text-ink-faint">數值為 AI 估算，僅供參考，非醫學建議。</span>
+                            <span class="text-xs text-ink-faint">數值為估算，僅供參考，非醫學建議。</span>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 04 / 05 照片辨識與手動估算（原有功能） -->
-        <div class="grid gap-8 lg:grid-cols-2">
-            <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
-                <p class="sec-no text-sm">04</p>
-                <h2 class="font-serif font-black text-2xl mt-1">照片辨識（離線模型）</h2>
-                <p class="mt-2 text-sm text-ink-soft">不需要 AI 金鑰。首次會下載約 60 MB 的模型，照片只在你的瀏覽器處理。</p>
-                <label for="mealPhoto" class="mt-4 block text-sm font-bold">選擇照片</label>
-                <input id="mealPhoto" type="file" accept="image/*" class="mt-2 block w-full text-sm">
-                <img id="mealPhotoPreview" alt="你選擇的餐點照片" class="mt-4 max-h-64 w-full rounded-lg object-contain" hidden>
-                <p id="mealPhotoStatus" role="status" class="mt-4 text-sm"></p>
-                <ul id="mealCandidates" class="mt-2 space-y-2"></ul>
-                <p class="mt-3 text-xs text-ink-faint">候選來自 Food-101 的 101 種餐點。混合餐點建議改用上方的 AI 營養分析。</p>
-            </section>
-            <section class="bg-card border border-line rounded-2xl p-6 sm:p-8">
-                <p class="sec-no text-sm">05</p>
-                <h2 class="font-serif font-black text-2xl mt-1">手動估算熱量</h2>
-                <form id="mealEstimateForm" class="mt-4 space-y-4">
-                    <label class="block text-sm font-bold">餐點
-                        <select id="mealFood" class="field mt-1 font-normal"><option value="">自訂餐點</option></select>
-                    </label>
-                    <label class="block text-sm font-bold">每 100 公克的熱量（大卡）
-                        <input id="mealKcalPer100" type="number" min="0" max="1000" step="any" required class="field mt-1 font-normal">
-                    </label>
-                    <label class="block text-sm font-bold">份量（公克）
-                        <input id="mealGrams" type="number" min="1" max="10000" step="any" required value="100" class="field mt-1 font-normal">
-                    </label>
-                    <button type="submit" class="btn btn-ink">估算熱量</button>
-                    <output id="mealEstimate" class="block font-serif text-xl font-black text-leaf num" aria-live="polite"></output>
-                    <ul id="foodPrefWarnings" class="space-y-1 text-sm"></ul>
-                    <p class="text-xs text-ink-faint">預設數值為粗估，可依包裝上的營養標示調整。</p>
-                </form>
-            </section>
-        </div>
     </main>
 
     <footer class="border-t border-line mt-8">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-xs text-ink-soft space-y-1">
             <p class="font-bold text-ink">本作品引用的 Skills</p>
             <p>1. nutritional-specialist — <a class="underline" href="https://github.com/ailabs-393/ai-labs-claude-skills" target="_blank" rel="noopener">ailabs-393/ai-labs-claude-skills</a>（個人化飲食偏好）</p>
-            <p>2. nutrition-analyzer — <a class="underline" href="https://github.com/malue-ai/dazee-small" target="_blank" rel="noopener">malue-ai/dazee-small</a>（逐項營養分析表）</p>
+            <p>2. nutrition-analyzer — <a class="underline" href="https://github.com/malue-ai/dazee-small" target="_blank" rel="noopener">malue-ai/dazee-small</a>（逐項營養分析表、評價與建議）</p>
             <p>3. frontend-design — <a class="underline" href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a>（介面設計）</p>
             <p class="pt-2">本工具僅供健康管理參考，不能取代醫師或營養師的專業建議。</p>
         </div>
@@ -311,34 +304,6 @@
         </div>
     </div>
 
-    <!-- AI 設定視窗 -->
-    <div id="keyModal" class="fixed inset-0 z-50 bg-ink/60 hidden items-center justify-center p-4">
-        <div class="bg-card rounded-2xl max-w-lg w-full p-6 border border-line" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
-            <div class="flex items-start justify-between">
-                <h3 id="keyTitle" class="font-serif font-black text-xl">AI 設定（Gemini API 金鑰）</h3>
-                <button type="button" class="closeModal text-ink-soft text-2xl leading-none" aria-label="關閉">×</button>
-            </div>
-            <ol class="mt-3 text-sm text-ink-soft list-decimal pl-5 space-y-1">
-                <li>到 <a class="underline text-leaf" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 登入，按「Create API key」。</li>
-                <li>把金鑰貼到下面，按「儲存」。</li>
-            </ol>
-            <form id="keyForm" class="mt-4 space-y-3">
-                <label class="block text-sm font-bold">API 金鑰
-                    <input id="apiKeyInput" type="password" autocomplete="off" class="field mt-1 font-normal" placeholder="AIza…">
-                </label>
-                <label class="block text-sm font-bold">模型名稱（通常不用改）
-                    <input id="modelInput" class="field mt-1 font-normal" placeholder="gemini-2.5-flash">
-                </label>
-                <p class="text-xs text-tomato">金鑰只存在這台電腦的瀏覽器，不會上傳到 GitHub。請不要把金鑰寫進程式碼。</p>
-                <div class="flex flex-wrap gap-2">
-                    <button type="submit" class="btn btn-ink">儲存</button>
-                    <button id="clearKeyBtn" type="button" class="btn btn-line">清除金鑰</button>
-                    <button type="button" class="closeModal btn btn-line">關閉</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink text-card text-sm px-4 py-2 rounded-lg pointer-events-none" style="opacity:0;transition:opacity .2s"></div>
 
     <script>
@@ -359,7 +324,7 @@
         function openModal(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
         function closeModal(el) { const m = el.closest('.fixed'); m.classList.add('hidden'); m.classList.remove('flex'); }
         document.querySelectorAll('.closeModal').forEach(b => b.addEventListener('click', () => closeModal(b)));
-        document.querySelectorAll('#profileModal, #keyModal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.firstElementChild); }));
+        document.querySelectorAll('#profileModal').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModal(m.firstElementChild); }));
 
         /* ========== 01 身體數值（原有功能） ========== */
         const profile = Object.assign({ gender: 'male', age: 28, height: 172, weight: 65, waist: 0, activity: 1.375 }, store.get('nutrivision_user_profile', {}));
@@ -431,7 +396,7 @@
         /* ========== 02 飲食偏好（Skill 1：nutritional-specialist 的做法） ==========
            原 Skill 的流程：第一次使用先收集「目標、過敏、飲食限制、不喜歡、喜歡」並永久保存，
            之後所有飲食建議都先讀取這份偏好再回答，過敏食物一律避開。
-           本作品改用瀏覽器 localStorage 保存，並套用在 AI 分析（03）與手動估算（05）。 */
+           本作品改用瀏覽器 localStorage 保存，並套用在一餐營養分析（03）。 */
         const PREFS_KEY = 'nutrivision_food_prefs';
         let prefs = store.get(PREFS_KEY, null);
 
@@ -492,99 +457,163 @@
                 return li;
             }));
         }
-        window.NV = { checkFoodAgainstPrefs, renderWarnings };
+        window.NV = { checkFoodAgainstPrefs, renderWarnings, toast };
 
-        /* ========== AI 設定（Gemini） ========== */
-        const KEY_STORE = 'nutrivision_gemini_key';
-        const MODEL_STORE = 'nutrivision_gemini_model';
-        function getKey() { return store.get(KEY_STORE, ''); }
-        function syncKeyDot() {
-            $('keyDot').className = `inline-block w-2 h-2 rounded-full ${getKey() ? 'bg-leaf' : 'bg-tomato'}`;
-        }
-        $('openKeyBtn').addEventListener('click', () => {
-            $('apiKeyInput').value = getKey();
-            $('modelInput').value = store.get(MODEL_STORE, '');
-            openModal('keyModal');
-        });
-        $('keyForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            store.set(KEY_STORE, $('apiKeyInput').value.trim());
-            store.set(MODEL_STORE, $('modelInput').value.trim());
-            syncKeyDot();
-            closeModal(e.target);
-            toast('AI 設定已儲存');
-        });
-        $('clearKeyBtn').addEventListener('click', () => {
-            store.remove(KEY_STORE);
-            $('apiKeyInput').value = '';
-            syncKeyDot();
-            toast('已清除金鑰');
-        });
-        syncKeyDot();
-
-        async function callGemini(parts) {
-            const key = getKey();
-            if (!key) throw new Error('NO_KEY');
-            const models = [...new Set([store.get(MODEL_STORE, ''), 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean))];
-            let lastError = '';
-            for (const model of models) {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-                    body: JSON.stringify({
-                        contents: [{ role: 'user', parts }],
-                        generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-                    }),
-                });
-                if (res.status === 404) { lastError = `找不到模型 ${model}`; continue; }
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data?.error?.message || `AI 服務回應錯誤（${res.status}）`);
-                const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-                return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
-            }
-            throw new Error(lastError || 'AI 服務無法使用');
-        }
-
-        /* ========== 03 AI 一餐營養分析（Skill 2：nutrition-analyzer 的做法） ==========
+        /* ========== 03 一餐營養分析（Skill 2：nutrition-analyzer 的做法） ==========
            原 Skill 的做法：把一餐拆成每樣食物，用表格列出熱量、蛋白質、碳水、脂肪與合計，
-           接著給「評價」與 1–2 句「建議」，數值為近似值並註明「僅供參考，非醫學建議」；
-           支援文字描述與照片（多模態）。本作品再加上 Skill 1 的個人偏好與身體數值。 */
-        let aiPhoto = null; // { mime, data }
-        let lastSpeech = '';
+           接著給「評價」與 1–2 句「建議」，數值為近似值並註明「僅供參考，非醫學建議」。
+           本作品不使用外部 AI 服務（不需要金鑰）：改用內建的台灣常見食物資料庫，
+           在瀏覽器裡拆解文字、估算營養，並加上 Skill 1 的個人偏好與身體數值。 */
 
-        $('aiPhoto').addEventListener('change', async () => {
-            const file = $('aiPhoto').files[0];
-            if (!file) return;
-            aiPhoto = await shrinkImage(file);
-            $('aiPhotoPreview').src = `data:${aiPhoto.mime};base64,${aiPhoto.data}`;
-            $('aiPhotoPreview').hidden = false;
-            $('clearAiPhoto').hidden = false;
-        });
-        $('clearAiPhoto').addEventListener('click', () => {
-            aiPhoto = null;
-            $('aiPhoto').value = '';
-            $('aiPhotoPreview').hidden = true;
-            $('clearAiPhoto').hidden = true;
-        });
-        function shrinkImage(file, max = 1024) {
-            return new Promise((resolve, reject) => {
-                const img = new Image();
-                img.onload = () => {
-                    const scale = Math.min(1, max / Math.max(img.width, img.height));
-                    const c = document.createElement('canvas');
-                    c.width = Math.round(img.width * scale);
-                    c.height = Math.round(img.height * scale);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    URL.revokeObjectURL(img.src);
-                    resolve({ mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] });
-                };
-                img.onerror = reject;
-                img.src = URL.createObjectURL(file);
-            });
+        // [別名（越長越先比對）, 顯示名稱, 單位, 熱量kcal, 蛋白質g, 碳水g, 脂肪g, 標籤]（每 1 單位的估計值）
+        const FOOD_DB = [
+            [['白飯', '飯'], '白飯', '碗', 280, 5, 62, 0.5, ['高碳水']],
+            [['糙米飯', '五穀飯', '紫米飯'], '糙米／五穀飯', '碗', 260, 6, 54, 2, ['高碳水']],
+            [['稀飯', '白粥', '粥'], '稀飯', '碗', 140, 3, 30, 0.3, ['高碳水']],
+            [['滷肉飯', '魯肉飯'], '滷肉飯', '碗', 450, 12, 60, 18, ['肉', '高碳水']],
+            [['雞肉飯'], '雞肉飯', '碗', 380, 18, 60, 7, ['肉', '高碳水']],
+            [['蛋炒飯', '炒飯'], '炒飯', '盤', 600, 18, 80, 22, ['蛋', '高碳水']],
+            [['炒麵'], '炒麵', '盤', 550, 15, 75, 20, ['麩質', '高碳水']],
+            [['牛肉麵'], '牛肉麵', '碗', 650, 35, 75, 22, ['肉', '麩質', '高碳水']],
+            [['陽春麵', '乾麵', '麵'], '陽春麵', '碗', 350, 10, 65, 5, ['麩質', '高碳水']],
+            [['拉麵'], '拉麵', '碗', 550, 22, 70, 18, ['麩質', '肉', '高碳水']],
+            [['義大利麵'], '義大利麵', '盤', 600, 20, 80, 20, ['麩質', '高碳水']],
+            [['水餃'], '水餃', '顆', 50, 2.5, 6, 2, ['麩質', '肉']],
+            [['鍋貼'], '鍋貼', '顆', 65, 2.5, 6, 3.5, ['麩質', '肉', '油炸']],
+            [['小籠包'], '小籠包', '顆', 55, 2.5, 5, 3, ['麩質', '肉']],
+            [['披薩', 'pizza'], '披薩', '片', 270, 11, 33, 10, ['麩質', '奶', '高碳水']],
+            [['漢堡'], '漢堡', '個', 450, 22, 40, 22, ['麩質', '肉', '高碳水']],
+            [['薯條'], '薯條', '份', 350, 4, 45, 17, ['油炸', '高碳水']],
+            [['鹽酥雞'], '鹽酥雞', '份', 500, 25, 25, 33, ['肉', '油炸']],
+            [['炸雞腿'], '炸雞腿', '隻', 450, 30, 15, 30, ['肉', '油炸']],
+            [['炸雞'], '炸雞', '塊', 300, 18, 12, 20, ['肉', '油炸']],
+            [['滷雞腿', '烤雞腿', '雞腿'], '雞腿', '隻', 320, 28, 4, 21, ['肉']],
+            [['雞胸肉', '雞胸', '雞肉'], '雞胸肉', '份', 165, 31, 0, 3.6, ['肉']],
+            [['炸排骨', '排骨'], '排骨', '片', 400, 22, 18, 26, ['肉', '油炸']],
+            [['控肉', '滷肉', '三層肉'], '控肉', '份', 350, 12, 5, 31, ['肉']],
+            [['牛排'], '牛排', '份', 450, 45, 0, 30, ['肉']],
+            [['豬排'], '豬排', '片', 380, 25, 15, 24, ['肉', '油炸']],
+            [['火鍋'], '火鍋', '份', 800, 40, 60, 40, ['肉']],
+            [['鮭魚'], '鮭魚', '片', 250, 25, 0, 16, ['海鮮']],
+            [['鯖魚', '煎魚', '魚排', '魚'], '魚', '片', 200, 22, 0, 12, ['海鮮']],
+            [['蝦仁', '蝦'], '蝦', '份', 100, 20, 1, 1.5, ['海鮮']],
+            [['壽司'], '壽司', '個', 50, 2, 9, 0.5, ['海鮮', '高碳水']],
+            [['鮪魚蛋餅'], '鮪魚蛋餅', '份', 330, 15, 30, 16, ['蛋', '麩質', '海鮮']],
+            [['起司蛋餅'], '起司蛋餅', '份', 320, 13, 30, 16, ['蛋', '麩質', '奶']],
+            [['蛋餅'], '蛋餅', '份', 250, 8, 30, 11, ['蛋', '麩質']],
+            [['蘿蔔糕'], '蘿蔔糕', '份', 260, 4, 36, 11, ['高碳水']],
+            [['燒餅油條'], '燒餅油條', '份', 450, 10, 50, 22, ['麩質', '油炸']],
+            [['饅頭'], '饅頭', '個', 280, 8, 56, 2, ['麩質', '高碳水']],
+            [['飯糰'], '飯糰', '個', 450, 12, 70, 13, ['肉', '高碳水']],
+            [['三明治'], '三明治', '個', 300, 12, 30, 14, ['麩質', '蛋']],
+            [['吐司', '土司', '麵包'], '吐司', '片', 140, 4, 25, 2.5, ['麩質']],
+            [['蛋糕'], '蛋糕', '塊', 350, 5, 45, 17, ['麩質', '奶', '蛋']],
+            [['餅乾'], '餅乾', '片', 50, 0.7, 6.5, 2.5, ['麩質']],
+            [['滷蛋', '茶葉蛋', '水煮蛋'], '水煮／滷蛋', '顆', 75, 7, 0.5, 5, ['蛋']],
+            [['荷包蛋', '煎蛋', '蛋'], '荷包蛋', '顆', 100, 6.5, 0.5, 8, ['蛋']],
+            [['豆腐'], '豆腐', '份', 80, 8, 3, 4.5, ['蔬菜']],
+            [['燙青菜'], '燙青菜', '份', 40, 2, 5, 1.5, ['蔬菜']],
+            [['炒高麗菜', '炒青菜', '高麗菜', '青菜', '蔬菜'], '炒青菜', '份', 80, 2, 6, 6, ['蔬菜']],
+            [['花椰菜', '青花菜'], '花椰菜', '份', 35, 3, 7, 0.4, ['蔬菜']],
+            [['苦瓜'], '苦瓜', '份', 50, 1.5, 5, 3, ['蔬菜']],
+            [['凱薩沙拉'], '凱薩沙拉', '份', 300, 8, 12, 24, ['奶', '蛋', '麩質', '蔬菜']],
+            [['沙拉'], '生菜沙拉', '份', 150, 3, 10, 11, ['蔬菜']],
+            [['地瓜'], '地瓜', '條', 180, 2.5, 42, 0.3, ['高碳水']],
+            [['玉米'], '玉米', '根', 120, 4, 27, 1.5, ['高碳水']],
+            [['香蕉'], '香蕉', '根', 105, 1.3, 27, 0.4, ['高碳水']],
+            [['蘋果'], '蘋果', '顆', 95, 0.5, 25, 0.3, []],
+            [['芭樂'], '芭樂', '顆', 70, 1.5, 15, 1, []],
+            [['水果'], '水果', '份', 60, 0.5, 15, 0.2, []],
+            [['花生'], '花生', '份', 170, 7, 5, 14, ['花生堅果']],
+            [['堅果', '杏仁', '核桃'], '堅果', '份', 170, 5, 6, 15, ['花生堅果']],
+            [['優格', '優酪乳'], '優格', '杯', 150, 8, 18, 5, ['奶']],
+            [['冰淇淋'], '冰淇淋', '球', 140, 2.5, 16, 7, ['奶']],
+            [['珍珠奶茶', '珍奶'], '珍珠奶茶', '杯', 600, 5, 100, 18, ['奶', '高碳水']],
+            [['奶茶'], '奶茶', '杯', 350, 3, 55, 12, ['奶']],
+            [['拿鐵'], '拿鐵', '杯', 150, 8, 12, 7, ['奶']],
+            [['鮮奶', '牛奶'], '鮮奶', '杯', 150, 8, 12, 8, ['奶']],
+            [['無糖豆漿'], '無糖豆漿', '杯', 90, 8, 4, 4.5, []],
+            [['豆漿'], '豆漿', '杯', 140, 7, 18, 4.5, []],
+            [['美式咖啡', '黑咖啡'], '黑咖啡', '杯', 10, 0.5, 1, 0, []],
+            [['無糖綠茶', '無糖紅茶', '無糖茶', '綠茶', '烏龍茶', '開水', '水'], '無糖茶／水', '杯', 0, 0, 0, 0, []],
+            [['紅茶', '奶綠', '飲料'], '含糖飲料', '杯', 150, 0, 37, 0, []],
+            [['可樂', '汽水'], '汽水', '罐', 140, 0, 35, 0, []],
+        ];
+        const ALIASES = FOOD_DB.flatMap(f => f[0].map(a => [a, f])).sort((a, b) => b[0].length - a[0].length);
+        const CN_NUM = { '半': 0.5, '一': 1, '兩': 2, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
+        const UNITS = '碗|隻|份|顆|個|杯|片|塊|根|條|盤|罐|球|盒|串|粒|包';
+
+        function parseAmount(seg) {
+            let amount = 1;
+            const m = seg.match(new RegExp(`(\\d+(?:\\.\\d+)?|[半一兩二三四五六七八九十])\\s*(?:${UNITS})`));
+            if (m) amount = CN_NUM[m[1]] ?? parseFloat(m[1]);
+            else if (seg.includes('半')) amount = 0.5;
+            if (seg.includes('大杯') || seg.includes('大碗') || seg.includes('大份')) amount *= 1.3;
+            if (seg.includes('小杯') || seg.includes('小碗') || seg.includes('小份')) amount *= 0.7;
+            return amount;
         }
+
+        function analyzeMeal(text) {
+            const segments = text.split(/[、，,。；;\n+＋]|和|跟|加上|配|還有|以及/).map(s => s.trim()).filter(Boolean);
+            const items = [];
+            const unknown = [];
+            for (const seg of segments) {
+                let rest = seg;
+                let found = false;
+                for (const [alias, f] of ALIASES) {
+                    if (!rest.includes(alias)) continue;
+                    const amount = parseAmount(seg);
+                    const [, name, unit, kcal, protein, carbs, fat, tags] = f;
+                    items.push({ name, portion: `${amount} ${unit}`, kcal: kcal * amount, protein: protein * amount, carbs: carbs * amount, fat: fat * amount, tags });
+                    rest = rest.replaceAll(alias, '');
+                    found = true;
+                }
+                if (!found) unknown.push(seg);
+            }
+            const total = items.reduce((s, i) => ({ kcal: s.kcal + i.kcal, protein: s.protein + i.protein, carbs: s.carbs + i.carbs, fat: s.fat + i.fat }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+
+            // 評價
+            const pct = profile.tdee ? total.kcal / profile.tdee : 0;
+            const carbShare = total.kcal ? total.carbs * 4 / total.kcal : 0;
+            const fatShare = total.kcal ? total.fat * 9 / total.kcal : 0;
+            const hasVeg = items.some(i => i.tags.includes('蔬菜'));
+            const evalParts = [];
+            evalParts.push(pct > 0.4 ? '熱量偏高' : pct < 0.2 ? '熱量偏低' : '熱量適中');
+            evalParts.push(total.protein >= 20 ? '蛋白質足夠' : '蛋白質偏少');
+            if (carbShare > 0.6) evalParts.push('碳水偏高');
+            if (fatShare > 0.4) evalParts.push('脂肪偏高');
+            if (!hasVeg) evalParts.push('缺少蔬菜');
+
+            // 建議（依個人目標，最多 2 句）
+            const goal = prefs?.goal || '維持體重';
+            const tips = [];
+            if (goal === '減脂' && pct > 0.35) tips.push('減脂期間主食（飯、麵、餅）可以減量，肉類選去皮或滷的，含糖飲料改無糖。');
+            if (goal === '增肌' && total.protein < 30) tips.push('增肌需要更多蛋白質，可以加一顆蛋、一份豆腐或雞胸肉。');
+            if (goal !== '增肌' && total.protein < 20) tips.push('蛋白質不太夠，可以加一顆滷蛋或一份豆腐。');
+            if (!hasVeg) tips.push('建議加一份青菜，增加纖維和飽足感。');
+            if (carbShare > 0.6) tips.push('澱粉比例偏高，可以少一點飯麵或含糖飲料。');
+            if (fatShare > 0.4) tips.push('油脂偏多，下一餐可以選清淡一點的烹調方式。');
+            if (goal === '提升精神與體力' && !tips.length) tips.push('記得多喝水，搭配水果補充維生素，下午會更有精神。');
+            if (!tips.length) tips.push('這餐搭配得不錯，繼續保持均衡飲食！');
+
+            // 個人化提醒（Skill 1）
+            const warnings = [];
+            for (const i of items) for (const w of checkFoodAgainstPrefs(i.name, i.tags)) if (!warnings.some(x => x.text === w.text)) warnings.push(w);
+            if (unknown.length) warnings.push({ level: 'warn', text: `💡 資料庫裡還沒有：${unknown.join('、')}，沒有列入計算。` });
+
+            const evaluation = evalParts.join('，') + '。';
+            const advice = tips.slice(0, 2).join('');
+            return {
+                dishName: items.length ? items.map(i => i.name).slice(0, 3).join('＋') + (items.length > 3 ? '…' : '') : '這一餐',
+                items, total, evaluation, advice, warnings,
+                speech: `這餐大約 ${Math.round(total.kcal)} 大卡，${evaluation}${advice}`,
+            };
+        }
+
+        let lastSpeech = '';
         document.querySelectorAll('.sample').forEach(b => b.addEventListener('click', () => { $('mealText').value = b.dataset.text; }));
 
-        // 語音輸入（Web Speech API）
+        // 語音輸入（瀏覽器內建 Web Speech API，不需金鑰）
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognizer = null;
         if (!SR) {
@@ -606,44 +635,21 @@
             });
         }
 
-        function buildPrompt(mealText) {
-            const p = prefs || { goal: '維持體重', allergies: [], diet: '無', dislikes: '', likes: '' };
-            return `你是台灣的營養分析助理。請分析使用者這一餐的營養成分。
-
-【使用者身體數值】BMI ${profile.bmi}（${bmiClass(profile.bmi)}），每日熱量目標 TDEE ${profile.tdee} kcal。
-【使用者飲食偏好】目標：${p.goal}；過敏：${p.allergies.join('、') || '無'}；飲食限制：${p.diet}；不喜歡：${p.dislikes || '無'}；喜歡：${p.likes || '無'}。
-【這餐內容】${mealText || '（請依照片判斷）'}${aiPhoto ? '\n另附一張餐點照片，請一併判斷食物與份量。' : ''}
-
-規則：
-1. 把這餐拆成每一樣食物，以台灣常見份量估算每樣的熱量(kcal)、蛋白質(g)、碳水(g)、脂肪(g)，數字取整數或一位小數。
-2. 給一句「評價」（熱量是否適中、蛋白質是否足夠、碳水或脂肪是否偏高），要參考使用者的 TDEE 與目標。
-3. 給 1–2 句具體「建議」，要符合使用者的目標、飲食限制和喜好。
-4. 若有食物可能含使用者過敏的成分、不符合飲食限制，或是他不喜歡的食物，寫進 warnings；沒有就給空陣列。
-5. speech 是給語音朗讀的口語版建議，60 字以內，語氣親切。
-6. 全部使用繁體中文。只輸出 JSON，格式如下：
-{"dishName":"這餐的簡短名稱","items":[{"name":"食物","portion":"份量","kcal":0,"protein":0,"carbs":0,"fat":0}],"total":{"kcal":0,"protein":0,"carbs":0,"fat":0},"evaluation":"","advice":"","warnings":[""],"speech":""}`;
-        }
-
-        $('analyzeBtn').addEventListener('click', async () => {
+        $('analyzeBtn').addEventListener('click', () => {
             const mealText = $('mealText').value.trim();
-            if (!mealText && !aiPhoto) { toast('請先輸入這餐吃了什麼，或加入照片'); $('mealText').focus(); return; }
-            if (!getKey()) { toast('請先在「AI 設定」貼上 Gemini API 金鑰'); $('openKeyBtn').click(); return; }
-            const btn = $('analyzeBtn');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner"></span> AI 分析中…';
-            $('analyzeStatus').textContent = '';
-            try {
-                const parts = [{ text: buildPrompt(mealText) }];
-                if (aiPhoto) parts.push({ inline_data: { mime_type: aiPhoto.mime, data: aiPhoto.data } });
-                const r = await callGemini(parts);
-                renderResult(r);
-            } catch (err) {
-                $('analyzeStatus').textContent = err.message === 'NO_KEY' ? '請先設定 AI 金鑰。' : `分析失敗：${err.message}`;
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '開始 AI 營養分析';
+            if (!mealText) { toast('請先輸入這餐吃了什麼'); $('mealText').focus(); return; }
+            const r = analyzeMeal(mealText);
+            if (!r.items.length) {
+                $('analyzeStatus').textContent = '找不到可以分析的食物，請換個說法，例如「一碗白飯、雞腿一隻」。';
+                $('resultContent').hidden = true;
+                $('resultEmpty').hidden = false;
+                $('resultBox').classList.add('border-dashed');
+                return;
             }
+            $('analyzeStatus').textContent = '';
+            renderResult(r);
         });
+
 
         function n(v) { const x = Number(v); return Number.isFinite(x) ? Math.round(x * 10) / 10 : 0; }
         function cell(text, cls = '') { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; }
@@ -668,7 +674,7 @@
             $('resBar').className = `h-full ${pct > 45 ? 'bg-tomato' : pct > 30 ? 'bg-honey' : 'bg-leaf'}`;
             $('resEval').textContent = r.evaluation || '';
             $('resAdvice').textContent = r.advice || '';
-            const warnings = (Array.isArray(r.warnings) ? r.warnings : []).filter(Boolean).map(t => ({ level: 'danger', text: `⚠️ ${t}` }));
+            const warnings = (Array.isArray(r.warnings) ? r.warnings : []).filter(Boolean).map(w => typeof w === 'string' ? { level: 'danger', text: `⚠️ ${w}` } : w);
             renderWarnings($('resWarnings'), warnings);
             lastSpeech = r.speech || r.advice || '';
             $('resultEmpty').hidden = true;
@@ -688,58 +694,35 @@
     </script>
 
     <script type="module">
-        /* ========== 04 / 05 照片辨識與手動估算（原有功能，加上 Skill 1 的偏好提醒） ========== */
-        // [中文名稱, 每 100g 熱量, 標籤]
-        const foods = new Map([
-            ['white_rice', ['白飯（熟）', 130, ['高碳水']]],
-            ['chicken_breast', ['雞胸肉（熟）', 165, ['肉']]],
-            ['broccoli', ['花椰菜（熟）', 35, []]],
-            ['boiled_egg', ['水煮蛋', 155, ['蛋']]],
-            ['banana', ['香蕉', 89, ['高碳水']]],
-            ['pizza', ['披薩', 266, ['麩質', '奶', '肉', '高碳水']]],
-            ['hamburger', ['漢堡', 250, ['麩質', '肉', '高碳水']]],
-            ['french_fries', ['薯條', 312, ['油炸', '高碳水']]],
-            ['fried_rice', ['炒飯', 175, ['蛋', '高碳水']]],
-            ['ramen', ['拉麵', 100, ['麩質', '肉', '高碳水']]],
-            ['sushi', ['壽司', 145, ['海鮮', '高碳水']]],
-            ['caesar_salad', ['凱薩沙拉', 180, ['奶', '蛋', '麩質']]],
-            ['spaghetti_bolognese', ['肉醬義大利麵', 150, ['麩質', '肉', '高碳水']]],
-        ]);
+        /* ========== 03 的照片辨識（原有的離線模型，併入一餐營養分析） ==========
+           照片在瀏覽器內用 Food-101 模型辨識，按下候選結果就會加進「這餐吃了什麼」，再一起分析。 */
+        // Food-101 英文類別 → 內建資料庫的中文食物名稱與預設份量
+        const FOOD101_TO_DB = {
+            pizza: '披薩一片', hamburger: '漢堡一個', french_fries: '薯條一份', fried_rice: '炒飯一盤',
+            ramen: '拉麵一碗', sushi: '壽司六個', caesar_salad: '凱薩沙拉一份', greek_salad: '沙拉一份',
+            spaghetti_bolognese: '義大利麵一盤', spaghetti_carbonara: '義大利麵一盤', steak: '牛排一份',
+            chicken_wings: '炸雞兩塊', dumplings: '水餃十顆', gyoza: '鍋貼八顆', ice_cream: '冰淇淋一球',
+            chocolate_cake: '蛋糕一塊', cheesecake: '蛋糕一塊', strawberry_shortcake: '蛋糕一塊',
+            omelette: '煎蛋兩顆', grilled_salmon: '鮭魚一片', fish_and_chips: '魚一片、薯條一份',
+            club_sandwich: '三明治一個', grilled_cheese_sandwich: '三明治一個', french_toast: '吐司兩片',
+            pork_chop: '豬排一片', frozen_yogurt: '優格一杯', fried_calamari: '炸雞一塊',
+        };
+        const LABEL_ZH = {
+            pizza: '披薩', hamburger: '漢堡', french_fries: '薯條', fried_rice: '炒飯', ramen: '拉麵', sushi: '壽司',
+            caesar_salad: '凱薩沙拉', greek_salad: '希臘沙拉', spaghetti_bolognese: '肉醬義大利麵', spaghetti_carbonara: '奶油培根義大利麵',
+            steak: '牛排', chicken_wings: '雞翅', dumplings: '餃子', gyoza: '煎餃', ice_cream: '冰淇淋', chocolate_cake: '巧克力蛋糕',
+            cheesecake: '起司蛋糕', strawberry_shortcake: '草莓蛋糕', omelette: '歐姆蛋', grilled_salmon: '烤鮭魚', fish_and_chips: '炸魚薯條',
+            club_sandwich: '總匯三明治', grilled_cheese_sandwich: '烤起司三明治', french_toast: '法式吐司', pork_chop: '豬排',
+            frozen_yogurt: '優格冰淇淋', fried_calamari: '炸魷魚',
+        };
 
         const photo = document.getElementById('mealPhoto');
         const preview = document.getElementById('mealPhotoPreview');
         const status = document.getElementById('mealPhotoStatus');
         const candidates = document.getElementById('mealCandidates');
-        const food = document.getElementById('mealFood');
-        const energy = document.getElementById('mealKcalPer100');
-        const grams = document.getElementById('mealGrams');
-        const form = document.getElementById('mealEstimateForm');
-        const estimate = document.getElementById('mealEstimate');
-        const warnList = document.getElementById('foodPrefWarnings');
+        const mealText = document.getElementById('mealText');
         let photoUrl;
         let classifier;
-
-        for (const [key, [name]] of foods) food.add(new Option(name, key));
-
-        function refreshWarnings(kcal) {
-            const item = foods.get(food.value);
-            if (!item) { warnList.replaceChildren(); return; }
-            window.NV.renderWarnings(warnList, window.NV.checkFoodAgainstPrefs(item[0], item[2], kcal));
-        }
-
-        food.addEventListener('change', () => {
-            energy.value = foods.get(food.value)?.[1] ?? '';
-            estimate.value = '';
-            refreshWarnings();
-        });
-        form.addEventListener('input', () => { estimate.value = ''; });
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const calories = Math.round(energy.valueAsNumber * grams.valueAsNumber / 100);
-            estimate.value = `約 ${calories.toLocaleString('zh-TW')} 大卡`;
-            refreshWarnings(calories);
-        });
-        window.addEventListener('prefs-changed', () => refreshWarnings());
 
         function getClassifier() {
             classifier ??= import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1')
@@ -767,7 +750,7 @@
             const url = URL.createObjectURL(file);
             photoUrl = url;
             preview.src = url;
-            status.textContent = '正在讀取照片與載入辨識模型…';
+            status.textContent = '正在讀取照片與載入辨識模型…（第一次約需下載 60 MB）';
             try {
                 await preview.decode();
                 if (photoUrl !== url) return;
@@ -777,34 +760,32 @@
                 status.textContent = '正在辨識餐點…';
                 const predictions = await classify(url, { top_k: 3 });
                 if (photoUrl !== url) return;
-                status.textContent = '辨識候選，請確認照片中的餐點：';
+                status.textContent = '照片裡可能是：（點一下就會加進上面的清單）';
                 for (const { label, score } of predictions) {
                     const key = label.toLowerCase().trim().replaceAll(' ', '_');
-                    const item = foods.get(key);
-                    const name = item?.[0] ?? label.replaceAll('_', ' ');
-                    const caption = `${name}（模型分數 ${Math.round(score * 100)}%）`;
+                    const zh = LABEL_ZH[key] ?? label.replaceAll('_', ' ');
+                    const toAdd = FOOD101_TO_DB[key];
                     const li = document.createElement('li');
-                    if (item) {
+                    if (toAdd) {
                         const button = document.createElement('button');
                         button.type = 'button';
                         button.className = 'text-sm font-bold text-leaf underline';
-                        button.textContent = `${caption}，帶入估算`;
+                        button.textContent = `＋ ${zh}（可能性 ${Math.round(score * 100)}%）`;
                         button.addEventListener('click', () => {
-                            food.value = key;
-                            food.dispatchEvent(new Event('change'));
-                            grams.focus();
+                            mealText.value = mealText.value.trim() ? `${mealText.value.trim()}、${toAdd}` : toAdd;
+                            window.NV.toast(`已加入：${toAdd}，可以修改份量後按「開始營養分析」`);
                         });
                         li.append(button);
                     } else {
                         li.className = 'text-sm text-ink-soft';
-                        li.textContent = caption;
+                        li.textContent = `${zh}（可能性 ${Math.round(score * 100)}%）— 資料庫沒有這道菜，請改用文字輸入`;
                     }
                     candidates.append(li);
                 }
             } catch (error) {
                 if (photoUrl !== url) return;
                 console.warn('Meal photo classification failed', error);
-                status.textContent = '這張照片目前無法辨識。請試另一張照片，或改用 AI 營養分析。';
+                status.textContent = '這張照片目前無法辨識。請試另一張照片，或直接用文字輸入。';
             }
         });
     </script>
